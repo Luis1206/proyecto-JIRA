@@ -8,6 +8,8 @@ import { LoginPage } from '../pages/LoginPage';
 import { ChangePasswordPage } from '../pages/ChangePasswordPage';
 import { OverviewPlaceholderPage } from '../pages/OverviewPlaceholderPage';
 import { UsersAdminPage } from '../pages/UsersAdminPage';
+import { InboxTriagePage } from '../pages/InboxTriagePage';
+import { AreaWorkspacePage } from '../pages/AreaWorkspacePage';
 import type { Member } from '../entities/member/model/types';
 
 const queryClient = new QueryClient();
@@ -50,7 +52,8 @@ function AppRoutes() {
         }
       >
         <Route path="/" element={<OverviewPlaceholderPage />} />
-        <Route path="/areas/:areaCode" element={<OverviewPlaceholderPage />} />
+        <Route path="/inbox" element={<InboxTriagePage />} />
+        <Route path="/areas/:areaCode" element={<AreaWorkspacePage />} />
         <Route path="/admin/users" element={<UsersAdminPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
