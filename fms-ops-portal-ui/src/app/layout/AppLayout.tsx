@@ -78,6 +78,9 @@ export function AppLayout() {
             <NavLink to="/" end className={navClass}>
               {t.overview}
             </NavLink>
+            <NavLink to="/inbox" className={navClass}>
+              {t.tickets}
+            </NavLink>
             {(areasData ?? []).map((area) => (
               <NavLink key={area.code} to={`/areas/${area.code}`} className={navClass}>
                 {area.code}
