@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --color-fms-bg: #F7F8F7;
+  --color-fms-green: #0F4C3A;
+  --color-fms-green-hover: #0A382B;
+  --color-fms-green-light: #EAF3F0;
+  --color-fms-red: #C8102E;
+  --color-fms-border: #E2E6E3;
+  --color-fms-text: #1A2421;
+  --color-fms-muted: #5F6C68;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-fms-bg);
+  color: var(--color-fms-text);
+}

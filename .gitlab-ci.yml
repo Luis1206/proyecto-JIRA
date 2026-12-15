@@ -1,0 +1,22 @@
+stages:
+  - test
+  - build
+
+backend_test:
+  stage: test
+  image: maven:3.9.9-eclipse-temurin-21
+  script:
+    - cd fms-ops-portal-api
+    - mvn -B test
+  cache:
+    key: maven-repo
+    paths:
+      - fms-ops-portal-api/.m2/repository
+
+frontend_build:
+  stage: build
+  image: node:22-alpine
+  script:
+    - cd fms-ops-portal-ui
+    - npm ci
+    - npm run build

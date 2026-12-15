@@ -1,0 +1,31 @@
+server:
+  port: ${SERVER_PORT:4188}
+
+spring:
+  application:
+    name: fms-ops-portal-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fms_ops_portal}
+    username: ${DB_USER:fms_user}
+    password: ${DB_PASSWORD:fms_dev_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+fms:
+  security:
+    session-cookie-name: fms-session
+    session-ttl-hours: 12
+    cookie-secure: ${FMS_COOKIE_SECURE:false}
+    allowed-origins: ${FMS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
