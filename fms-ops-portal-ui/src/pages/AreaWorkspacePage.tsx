@@ -3,6 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, extractErrorMessage } from '../shared/api/client';
 import { AreaTicketsPage } from './AreaTicketsPage';
+import { DeploymentsTab } from './DeploymentsTab';
+import type { AreaTicketCard } from '../entities/ticket/model/types';
 
 type AreaTab = 'tickets' | 'etc' | 'uat' | 'csr' | 'deployments';
 
@@ -34,9 +36,12 @@ export function AreaWorkspacePage() {
   const [error, setError] = useState<string | null>(null);
 
   // CSR form state
+  const [editingCsrCode, setEditingCsrCode] = useState<string | null>(null);
   const [csrNumber, setCsrNumber] = useState('');
   const [csrTitle, setCsrTitle] = useState('');
   const [csrDesc, setCsrDesc] = useState('');
+  const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
+  const [selectedRequestIds, setSelectedRequestIds] = useState<string[]>([]);
 
   // UAT / ETC form state
   const [reqTitle, setReqTitle] = useState('');
@@ -48,13 +53,30 @@ export function AreaWorkspacePage() {
     enabled: tab === 'csr',
   });
 
-  const activeSection = tab === 'uat' ? 'UAT' : 'ETC';
-  const { data: workRequests = [] } = useQuery({
-    queryKey: ['area-requests', areaCode, activeSection],
+  const { data: areaTickets = [] } = useQuery({
+    queryKey: ['area-tickets', areaCode],
     queryFn: async () =>
-      (await apiClient.get<{ requests: WorkRequestItem[] }>(`/areas/${areaCode}/work-requests?section=${activeSection}`)).data.requests,
-    enabled: tab === 'uat' || tab === 'etc',
+      (await apiClient.get<{ tickets: AreaTicketCard[] }>(`/areas/${areaCode}/tickets`)).data.tickets,
+    enabled: tab === 'csr',
   });
+
+  const { data: uatList = [] } = useQuery({
+    queryKey: ['area-requests', areaCode, 'UAT'],
+    queryFn: async () =>
+      (await apiClient.get<{ requests: WorkRequestItem[] }>(`/areas/${areaCode}/work-requests?section=UAT`)).data.requests,
+    enabled: tab === 'uat' || tab === 'csr',
+  });
+
+  const { data: etcList = [] } = useQuery({
+    queryKey: ['area-requests', areaCode, 'ETC'],
+    queryFn: async () =>
+      (await apiClient.get<{ requests: WorkRequestItem[] }>(`/areas/${areaCode}/work-requests?section=ETC`)).data.requests,
+    enabled: tab === 'etc' || tab === 'csr',
+  });
+
+  const activeSection = tab === 'uat' ? 'UAT' : 'ETC';
+  const workRequests = tab === 'uat' ? uatList : etcList;
+  const allWorkRequests = [...uatList, ...etcList];
 
   const createCsrMutation = useMutation({
     mutationFn: async () => {
@@ -63,12 +85,17 @@ export function AreaWorkspacePage() {
         title: csrTitle,
         description: csrDesc,
         status: 'OPEN',
+        ticketIds: selectedTicketIds,
+        workRequestIds: selectedRequestIds,
       });
     },
     onSuccess: () => {
+      setEditingCsrCode(null);
       setCsrNumber('');
       setCsrTitle('');
       setCsrDesc('');
+      setSelectedTicketIds([]);
+      setSelectedRequestIds([]);
       setError(null);
       queryClient.invalidateQueries({ queryKey: ['area-csrs', areaCode] });
     },
@@ -114,6 +141,10 @@ export function AreaWorkspacePage() {
   const onCreateReq = (e: FormEvent) => {
     e.preventDefault();
     createReqMutation.mutate();
+  };
+
+  const toggleId = (list: string[], id: string, setter: (next: string[]) => void) => {
+    setter(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   };
 
   return (
@@ -204,33 +235,120 @@ export function AreaWorkspacePage() {
         <section className="bg-white border border-[#E2E6E3] rounded-xl p-5 space-y-4 text-xs">
           <div>
             <h2 className="text-base font-bold text-[#1A2421]">CSRs · {areaCode}</h2>
-            <p className="text-[#5F6C68]">Registra CSRs locales o sincronízalos desde GitLab API v4.</p>
+            <p className="text-[#5F6C68]">
+              Crea o actualiza un CSR (si escribes un código existente se actualiza) y selecciona los tiquetes y solicitudes UAT/ETC que incluye.
+            </p>
           </div>
 
-          <form onSubmit={onSaveCsr} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-            <input
-              required
-              value={csrNumber}
-              onChange={(e) => setCsrNumber(e.target.value)}
-              placeholder="Código CSR (ej. CSR-OP-0128)"
-              className="px-3 py-2 rounded-lg border border-[#E2E6E3] font-mono"
-            />
-            <input
-              required
-              value={csrTitle}
-              onChange={(e) => setCsrTitle(e.target.value)}
-              placeholder="Título del CSR *"
-              className="px-3 py-2 rounded-lg border border-[#E2E6E3]"
-            />
-            <input
-              value={csrDesc}
-              onChange={(e) => setCsrDesc(e.target.value)}
-              placeholder="Descripción breve"
-              className="px-3 py-2 rounded-lg border border-[#E2E6E3]"
-            />
-            <button type="submit" className="px-4 py-2 rounded-lg bg-[#0F4C3A] hover:bg-[#0A382B] text-white font-semibold">
-              + Guardar CSR
-            </button>
+          <form onSubmit={onSaveCsr} className="space-y-3">
+            {editingCsrCode && (
+              <div className="p-2.5 rounded-lg bg-[#EAF3F0] border border-[#0F4C3A]/30 flex items-center justify-between text-[#0F4C3A]">
+                <span>
+                  Editando y vinculando a: <strong className="font-mono">{editingCsrCode}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCsrCode(null);
+                    setCsrNumber('');
+                    setCsrTitle('');
+                    setCsrDesc('');
+                    setSelectedTicketIds([]);
+                    setSelectedRequestIds([]);
+                  }}
+                  className="underline font-semibold"
+                >
+                  Cancelar edición
+                </button>
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <input
+                required
+                value={csrNumber}
+                onChange={(e) => setCsrNumber(e.target.value)}
+                placeholder="Código CSR (ej. CSR-OP-0128)"
+                className="px-3 py-2 rounded-lg border border-[#E2E6E3] font-mono"
+              />
+              <input
+                required
+                value={csrTitle}
+                onChange={(e) => setCsrTitle(e.target.value)}
+                placeholder="Título del CSR *"
+                className="px-3 py-2 rounded-lg border border-[#E2E6E3]"
+              />
+              <input
+                value={csrDesc}
+                onChange={(e) => setCsrDesc(e.target.value)}
+                placeholder="Descripción breve"
+                className="px-3 py-2 rounded-lg border border-[#E2E6E3]"
+              />
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#0F4C3A] hover:bg-[#0A382B] text-white font-semibold">
+                {editingCsrCode ? `Guardar cambios en ${editingCsrCode}` : '+ Guardar CSR'}
+              </button>
+            </div>
+
+            {/* Selector interactivo de Tiquetes del área */}
+            <div className="p-3 rounded-lg bg-[#F7F8F7] border border-[#E2E6E3] space-y-2">
+              <div className="font-semibold text-[#1A2421]">
+                Vincular tiquetes de {areaCode} ({selectedTicketIds.length} seleccionados):
+              </div>
+              {areaTickets.length === 0 ? (
+                <p className="text-[11px] text-[#5F6C68] italic">No hay tiquetes en {areaCode} todavía.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {areaTickets.map((t) => {
+                    const active = selectedTicketIds.includes(t.ticketId);
+                    return (
+                      <button
+                        key={t.ticketId}
+                        type="button"
+                        onClick={() => toggleId(selectedTicketIds, t.ticketId, setSelectedTicketIds)}
+                        className={
+                          active
+                            ? 'px-2.5 py-1 rounded-full bg-[#0F4C3A] text-white font-semibold text-[11px]'
+                            : 'px-2.5 py-1 rounded-full border border-[#E2E6E3] bg-white text-[#5F6C68] hover:border-[#0F4C3A] text-[11px]'
+                        }
+                      >
+                        {active ? '✓ ' : '+ '}
+                        {t.ticketNumber} · {t.subject.slice(0, 28)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Selector interactivo de Solicitudes UAT/ETC */}
+            <div className="p-3 rounded-lg bg-[#F7F8F7] border border-[#E2E6E3] space-y-2">
+              <div className="font-semibold text-[#1A2421]">
+                Vincular solicitudes UAT / ETC ({selectedRequestIds.length} seleccionadas):
+              </div>
+              {allWorkRequests.length === 0 ? (
+                <p className="text-[11px] text-[#5F6C68] italic">No hay solicitudes UAT/ETC en {areaCode} todavía.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {allWorkRequests.map((r) => {
+                    const active = selectedRequestIds.includes(r.id);
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => toggleId(selectedRequestIds, r.id, setSelectedRequestIds)}
+                        className={
+                          active
+                            ? 'px-2.5 py-1 rounded-full bg-[#0F4C3A] text-white font-semibold text-[11px]'
+                            : 'px-2.5 py-1 rounded-full border border-[#E2E6E3] bg-white text-[#5F6C68] hover:border-[#0F4C3A] text-[11px]'
+                        }
+                      >
+                        {active ? '✓ ' : '+ '}
+                        {r.code} ({r.status})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </form>
 
           <div className="overflow-x-auto border-t border-[#E2E6E3] pt-2">
@@ -241,16 +359,33 @@ export function AreaWorkspacePage() {
                   <th className="py-2 px-3">Título</th>
                   <th className="py-2 px-3">Estado</th>
                   <th className="py-2 px-3">Vinculaciones</th>
+                  <th className="py-2 px-3 text-right">Acción</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EEF1EF]">
                 {csrs.map((c) => (
-                  <tr key={c.id}>
+                  <tr key={c.id} className="hover:bg-[#F7F8F7]">
                     <td className="py-2.5 px-3 font-mono font-bold text-[#0F4C3A]">{c.csrNumber}</td>
                     <td className="py-2.5 px-3 font-medium">{c.title}</td>
                     <td className="py-2.5 px-3">{c.status}</td>
                     <td className="py-2.5 px-3 text-[#5F6C68]">
                       {c.linkedTicketIds.length} tiquetes · {c.linkedWorkRequestIds.length} UAT/ETC
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCsrCode(c.csrNumber);
+                          setCsrNumber(c.csrNumber);
+                          setCsrTitle(c.title);
+                          setCsrDesc(c.description);
+                          setSelectedTicketIds(c.linkedTicketIds);
+                          setSelectedRequestIds(c.linkedWorkRequestIds);
+                        }}
+                        className="px-2.5 py-1 rounded-lg border border-[#0F4C3A] text-[#0F4C3A] hover:bg-[#EAF3F0] font-semibold"
+                      >
+                        Editar / Vincular
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -260,11 +395,7 @@ export function AreaWorkspacePage() {
         </section>
       )}
 
-      {tab === 'deployments' && (
-        <section className="bg-white border border-[#E2E6E3] rounded-xl p-6 text-xs text-[#5F6C68]">
-          El módulo de <strong>Despliegues, Semáforo Release Readiness y Notas de Versión (.docx)</strong> se implementa en la <strong>Fase 4</strong>.
-        </section>
-      )}
+      {tab === 'deployments' && <DeploymentsTab areaCode={areaCode} />}
     </div>
   );
 }

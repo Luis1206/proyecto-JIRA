@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, extractErrorMessage } from '../shared/api/client';
 import type { Member } from '../entities/member/model/types';
@@ -155,14 +155,7 @@ export function AreaTicketsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link to="/" className="text-xs text-[#5F6C68] hover:text-[#0F4C3A]">
-            ← Vista general
-          </Link>
-          <h1 className="text-2xl font-bold text-[#1A2421]">{areaCode}</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
           <div className="bg-white border border-[#E2E6E3] rounded-lg px-3 py-1.5">
             Activos: <strong>{tickets.filter((t) => t.workflowState !== 'RESOLVED').length}</strong>
           </div>
@@ -172,7 +165,6 @@ export function AreaTicketsPage() {
           <div className="bg-white border border-[#E2E6E3] rounded-lg px-3 py-1.5 text-emerald-700">
             Resueltos: <strong>{tickets.filter((t) => t.workflowState === 'RESOLVED').length}</strong>
           </div>
-        </div>
       </div>
 
       {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">{error}</div>}
