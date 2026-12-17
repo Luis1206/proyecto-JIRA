@@ -1,8 +1,12 @@
 package com.fms.portal.identity.infrastructure.adapter.out.persistence;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,6 +14,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -38,6 +44,11 @@ public class MemberJpaEntity {
 
     @Column(name = "area_code", length = 16, nullable = false)
     private String areaCode;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "member_areas", joinColumns = @JoinColumn(name = "member_id"))
+    @Column(name = "area_code", length = 16, nullable = false)
+    private Set<String> areaCodes = new LinkedHashSet<>();
 
     @Column(name = "must_change_password", nullable = false)
     private boolean mustChangePassword;

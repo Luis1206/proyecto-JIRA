@@ -6,6 +6,7 @@ export interface Member {
   displayName: string;
   role: Role;
   areaCode: string;
+  areaCodes?: string[];
   mustChangePassword: boolean;
   active: boolean;
   createdAt: string;
