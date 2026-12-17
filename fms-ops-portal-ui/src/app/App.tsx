@@ -6,7 +6,10 @@ import { useAuthStore } from './store/authStore';
 import { AppLayout } from './layout/AppLayout';
 import { LoginPage } from '../pages/LoginPage';
 import { ChangePasswordPage } from '../pages/ChangePasswordPage';
-import { OverviewPlaceholderPage } from '../pages/OverviewPlaceholderPage';
+import { OverviewRadarPage } from '../pages/OverviewRadarPage';
+import { MyWorkspacePage } from '../pages/MyWorkspacePage';
+import { DocumentsHubPage } from '../pages/DocumentsHubPage';
+import { AnnouncementsPage } from '../pages/AnnouncementsPage';
 import { UsersAdminPage } from '../pages/UsersAdminPage';
 import { InboxTriagePage } from '../pages/InboxTriagePage';
 import { AreaWorkspacePage } from '../pages/AreaWorkspacePage';
@@ -51,9 +54,12 @@ function AppRoutes() {
           )
         }
       >
-        <Route path="/" element={<OverviewPlaceholderPage />} />
+        <Route path="/" element={<OverviewRadarPage />} />
+        <Route path="/my-workspace" element={<MyWorkspacePage />} />
         <Route path="/inbox" element={<InboxTriagePage />} />
         <Route path="/areas/:areaCode" element={<AreaWorkspacePage />} />
+        <Route path="/documents" element={<DocumentsHubPage />} />
+        <Route path="/announcements" element={<AnnouncementsPage />} />
         <Route path="/admin/users" element={<UsersAdminPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

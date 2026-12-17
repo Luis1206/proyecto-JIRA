@@ -78,6 +78,9 @@ export function AppLayout() {
             <NavLink to="/" end className={navClass}>
               {t.overview}
             </NavLink>
+            <NavLink to="/my-workspace" className={navClass}>
+              {t.mySpace}
+            </NavLink>
             <NavLink to="/inbox" className={navClass}>
               {t.tickets}
             </NavLink>
@@ -86,6 +89,12 @@ export function AppLayout() {
                 {area.code}
               </NavLink>
             ))}
+            <NavLink to="/documents" className={navClass}>
+              {t.documents}
+            </NavLink>
+            <NavLink to="/announcements" className={navClass}>
+              {t.announcements}
+            </NavLink>
           </div>
 
           {(member?.role === 'ADMIN' || member?.role === 'LEADER') && (
