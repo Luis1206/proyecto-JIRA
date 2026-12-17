@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\mvn21.ps1 test
 
 ## Roadmap por Fases
 - [x] **Fase 1:** Fundación, PostgreSQL + Flyway `V1`, Seguridad (`HttpOnly; SameSite=Strict`, `X-FMS-Workspace: 1`), RBAC (`ADMIN`, `LEADER` por área, `MEMBER`), áreas dinámicas y shell institucional React.
-- [ ] **Fase 2:** Tiquetes — Importación CSV/Excel con *dry-run diff*, asignación multi-área, tablero Kanban (`@dnd-kit`), State Pattern y auditoría.
-- [ ] **Fase 3:** CSRs, integración GitLab API v4 (cifrado AES-GCM + WireMock) y solicitudes UAT/ETC.
-- [ ] **Fase 4:** Despliegues, Semáforo *Release Readiness* reactivo a eventos de dominio y Notas de Versión `.docx` (Apache POI).
-- [ ] **Fase 5:** Radar Operativo, Mi Espacio + Línea de Tiempo E2E, Documentos/Manuales y Anuncios (RBAC estricto `LEADER`).
+- [x] **Fase 2:** Tiquetes — Importación CSV/Excel con *dry-run diff*, asignación multi-área, tablero Kanban (`@dnd-kit`), State Pattern y auditoría.
+- [x] **Fase 3:** CSRs, integración GitLab API v4 (cifrado AES-GCM + WireMock) y solicitudes UAT/ETC.
+- [x] **Fase 4:** Despliegues, Semáforo *Release Readiness* reactivo a eventos de dominio y Notas de Versión `.docx` (Apache POI).
+- [x] **Fase 5:** Radar Operativo, Mi Espacio + Línea de Tiempo E2E, Documentos/Manuales y Anuncios (RBAC estricto `LEADER`).
