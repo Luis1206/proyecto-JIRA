@@ -6,8 +6,10 @@ import com.fms.portal.identity.domain.port.out.MemberRepositoryPort;
 import com.fms.portal.shared.domain.AreaCode;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -46,6 +48,8 @@ public class MemberPersistenceAdapter implements MemberRepositoryPort {
 
     @Override
     public Member save(Member member) {
+        Set<String> areaCodeSet = new LinkedHashSet<>();
+        member.getAreaCodes().forEach(a -> areaCodeSet.add(a.value()));
         MemberJpaEntity entity = new MemberJpaEntity(
                 member.getId(),
                 member.getUsername(),
@@ -53,6 +57,7 @@ public class MemberPersistenceAdapter implements MemberRepositoryPort {
                 member.getPasswordHash(),
                 member.getRole().name(),
                 member.getAreaCode().value(),
+                areaCodeSet,
                 member.isMustChangePassword(),
                 member.isActive(),
                 member.getCreatedAt(),
@@ -62,6 +67,9 @@ public class MemberPersistenceAdapter implements MemberRepositoryPort {
     }
 
     private Member toDomain(MemberJpaEntity e) {
+        List<AreaCode> codes = (e.getAreaCodes() == null || e.getAreaCodes().isEmpty())
+                ? List.of(AreaCode.of(e.getAreaCode()))
+                : e.getAreaCodes().stream().map(AreaCode::of).toList();
         return new Member(
                 e.getId(),
                 e.getUsername(),
@@ -69,6 +77,7 @@ public class MemberPersistenceAdapter implements MemberRepositoryPort {
                 e.getPasswordHash(),
                 Role.valueOf(e.getRole()),
                 AreaCode.of(e.getAreaCode()),
+                codes,
                 e.isMustChangePassword(),
                 e.isActive(),
                 e.getCreatedAt(),

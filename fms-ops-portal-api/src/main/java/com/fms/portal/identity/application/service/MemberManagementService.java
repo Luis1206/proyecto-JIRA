@@ -44,7 +44,7 @@ public class MemberManagementService implements MemberManagementUseCase {
         }
         if (actor.getRole() == Role.LEADER) {
             return all.stream()
-                    .filter(m -> m.getAreaCode().equals(actor.getAreaCode()))
+                    .filter(m -> m.belongsToArea(actor.getAreaCode()))
                     .toList();
         }
         return all.stream()
@@ -55,8 +55,18 @@ public class MemberManagementService implements MemberManagementUseCase {
     @Override
     @Transactional
     public Member createMember(Member actor, CreateMemberCommand command) {
-        requireCanManageArea(actor, command.areaCode(), command.role());
-        requireAreaExists(command.areaCode());
+        List<AreaCode> requestedAreas = (command.areaCodes() != null && !command.areaCodes().isEmpty())
+                ? command.areaCodes()
+                : (command.areaCode() != null ? List.of(command.areaCode()) : List.of());
+
+        if (requestedAreas.isEmpty()) {
+            throw DomainException.badRequest("AREAS_REQUIRED", "Debes asignar al menos un area.");
+        }
+
+        for (AreaCode area : requestedAreas) {
+            requireCanManageArea(actor, area, command.role());
+            requireAreaExists(area);
+        }
 
         String normalizedUsername = Member.normalizeUsername(command.username());
         if (memberRepository.existsByUsername(normalizedUsername)) {
@@ -69,7 +79,7 @@ public class MemberManagementService implements MemberManagementUseCase {
                 command.displayName(),
                 passwordHasher.hash(command.rawPassword()),
                 command.role(),
-                command.areaCode(),
+                requestedAreas,
                 true
         );
         return memberRepository.save(member);
@@ -81,17 +91,23 @@ public class MemberManagementService implements MemberManagementUseCase {
         Member target = memberRepository.findById(targetId)
                 .orElseThrow(() -> DomainException.notFound("MEMBER_NOT_FOUND", "Miembro no encontrado."));
 
-        AreaCode effectiveArea = command.areaCode() != null ? command.areaCode() : target.getAreaCode();
+        List<AreaCode> requestedAreas = (command.areaCodes() != null && !command.areaCodes().isEmpty())
+                ? command.areaCodes()
+                : (command.areaCode() != null ? List.of(command.areaCode()) : null);
         Role effectiveRole = command.role() != null ? command.role() : target.getRole();
 
         requireCanManageArea(actor, target.getAreaCode(), target.getRole());
-        requireCanManageArea(actor, effectiveArea, effectiveRole);
 
-        if (command.areaCode() != null) {
-            requireAreaExists(command.areaCode());
+        if (requestedAreas != null) {
+            for (AreaCode area : requestedAreas) {
+                requireCanManageArea(actor, area, effectiveRole);
+                requireAreaExists(area);
+            }
+        } else {
+            requireCanManageArea(actor, target.getAreaCode(), effectiveRole);
         }
 
-        target.updateProfile(command.displayName(), command.role(), command.areaCode(), command.active());
+        target.updateProfile(command.displayName(), command.role(), requestedAreas, command.active());
         Member saved = memberRepository.save(target);
 
         if (Boolean.FALSE.equals(command.active())) {
@@ -116,6 +132,7 @@ public class MemberManagementService implements MemberManagementUseCase {
                 passwordHasher.hash(newRawPassword),
                 target.getRole(),
                 target.getAreaCode(),
+                target.getAreaCodes(),
                 true,
                 target.isActive(),
                 target.getCreatedAt(),

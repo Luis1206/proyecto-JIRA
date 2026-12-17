@@ -14,15 +14,25 @@ public interface MemberManagementUseCase {
             String displayName,
             String rawPassword,
             Role role,
-            AreaCode areaCode
-    ) {}
+            AreaCode areaCode,
+            List<AreaCode> areaCodes
+    ) {
+        public CreateMemberCommand(String username, String displayName, String rawPassword, Role role, AreaCode areaCode) {
+            this(username, displayName, rawPassword, role, areaCode, areaCode != null ? List.of(areaCode) : List.of());
+        }
+    }
 
     record UpdateMemberCommand(
             String displayName,
             Role role,
             AreaCode areaCode,
+            List<AreaCode> areaCodes,
             Boolean active
-    ) {}
+    ) {
+        public UpdateMemberCommand(String displayName, Role role, AreaCode areaCode, Boolean active) {
+            this(displayName, role, areaCode, areaCode != null ? List.of(areaCode) : null, active);
+        }
+    }
 
     List<Member> listMembers(Member actor);
 

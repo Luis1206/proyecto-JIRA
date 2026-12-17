@@ -31,13 +31,15 @@ public class MemberController {
             @NotBlank(message = "El nombre visible es obligatorio") String displayName,
             @NotBlank(message = "La contrasena inicial es obligatoria") String password,
             @NotNull(message = "El rol es obligatorio") Role role,
-            @NotBlank(message = "El area es obligatoria") String areaCode
+            String areaCode,
+            List<String> areaCodes
     ) {}
 
     public record UpdateMemberRequest(
             String displayName,
             Role role,
             String areaCode,
+            List<String> areaCodes,
             Boolean active
     ) {}
 
@@ -59,6 +61,12 @@ public class MemberController {
     @PreAuthorize("hasAnyRole('ADMIN', 'LEADER')")
     public MemberDto create(Authentication authentication, @Valid @RequestBody CreateMemberRequest request) {
         Member actor = (Member) authentication.getPrincipal();
+        List<AreaCode> codes = (request.areaCodes() != null && !request.areaCodes().isEmpty())
+                ? request.areaCodes().stream().map(AreaCode::of).toList()
+                : (request.areaCode() != null && !request.areaCode().isBlank()
+                        ? List.of(AreaCode.of(request.areaCode()))
+                        : List.of());
+        AreaCode primary = codes.isEmpty() ? null : codes.get(0);
         Member created = memberManagement.createMember(
                 actor,
                 new MemberManagementUseCase.CreateMemberCommand(
@@ -66,7 +74,8 @@ public class MemberController {
                         request.displayName(),
                         request.password(),
                         request.role(),
-                        AreaCode.of(request.areaCode())
+                        primary,
+                        codes
                 )
         );
         return MemberDto.from(created);
@@ -80,13 +89,20 @@ public class MemberController {
             @RequestBody UpdateMemberRequest request
     ) {
         Member actor = (Member) authentication.getPrincipal();
+        List<AreaCode> codes = (request.areaCodes() != null && !request.areaCodes().isEmpty())
+                ? request.areaCodes().stream().map(AreaCode::of).toList()
+                : (request.areaCode() != null && !request.areaCode().isBlank()
+                        ? List.of(AreaCode.of(request.areaCode()))
+                        : null);
+        AreaCode primary = (codes != null && !codes.isEmpty()) ? codes.get(0) : null;
         Member updated = memberManagement.updateMember(
                 actor,
                 id,
                 new MemberManagementUseCase.UpdateMemberCommand(
                         request.displayName(),
                         request.role(),
-                        request.areaCode() != null ? AreaCode.of(request.areaCode()) : null,
+                        primary,
+                        codes,
                         request.active()
                 )
         );
