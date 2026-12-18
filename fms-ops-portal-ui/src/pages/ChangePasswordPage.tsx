@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { apiClient, extractErrorMessage } from '../shared/api/client';
 import { useAuthStore } from '../app/store/authStore';
-import { translations } from '../shared/i18n/translations';
 import type { Member } from '../entities/member/model/types';
 
 export function ChangePasswordPage() {
-  const { lang, setMember } = useAuthStore();
+  const { setMember } = useAuthStore();
   const navigate = useNavigate();
-  const t = translations[lang];
+  const { t } = useTranslation();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -27,7 +27,7 @@ export function ChangePasswordPage() {
       setMember(res.data.member);
       navigate('/');
     } catch (err) {
-      setError(extractErrorMessage(err, 'No se pudo actualizar la contrasena'));
+      setError(extractErrorMessage(err, t('auth.changePasswordError')));
     } finally {
       setLoading(false);
     }
@@ -40,7 +40,8 @@ export function ChangePasswordPage() {
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F4C3A]">
             Seguridad FMS
           </span>
-          <h1 className="text-lg font-bold text-[#1A2421] mt-0.5">{t.changePasswordTitle}</h1>
+          <h1 className="text-lg font-bold text-[#1A2421] mt-0.5">{t('auth.changePasswordTitle')}</h1>
+          <p className="text-xs text-[#5F6C68] mt-1">{t('auth.changePasswordSubtitle')}</p>
         </div>
 
         {error && (
@@ -51,7 +52,7 @@ export function ChangePasswordPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block font-semibold text-[#1A2421] mb-1">{t.currentPassword}</label>
+            <label className="block font-semibold text-[#1A2421] mb-1">{t('auth.currentPassword')}</label>
             <input
               type="password"
               required
@@ -62,7 +63,7 @@ export function ChangePasswordPage() {
           </div>
 
           <div>
-            <label className="block font-semibold text-[#1A2421] mb-1">{t.newPassword}</label>
+            <label className="block font-semibold text-[#1A2421] mb-1">{t('auth.newPassword')}</label>
             <input
               type="password"
               required
@@ -78,7 +79,7 @@ export function ChangePasswordPage() {
             disabled={loading}
             className="w-full py-2.5 rounded-lg bg-[#0F4C3A] hover:bg-[#0A382B] disabled:opacity-50 text-white font-semibold transition"
           >
-            {loading ? '...' : t.savePassword}
+            {loading ? t('auth.updatingPassword') : t('auth.updatePassword')}
           </button>
         </form>
       </div>

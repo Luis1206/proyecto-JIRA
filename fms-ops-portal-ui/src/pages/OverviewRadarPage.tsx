@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { apiClient } from '../shared/api/client';
 
 interface AreaRadarCard {
@@ -33,18 +34,19 @@ interface RadarData {
   areas: AreaRadarCard[];
 }
 
-function getHealthMeta(health: AreaRadarCard['health']) {
+function getHealthMeta(health: AreaRadarCard['health'], t: (key: string) => string) {
   if (health === 'RED') {
-    return { dot: 'bg-red-600', pill: 'bg-red-50 text-red-700 border-red-200', label: 'Rojo · Bloqueo' };
+    return { dot: 'bg-red-600', pill: 'bg-red-50 text-red-700 border-red-200', label: t('radar.healthRed') };
   }
   if (health === 'AMBER') {
-    return { dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Ámbar · En curso' };
+    return { dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-800 border-amber-200', label: t('radar.healthAmber') };
   }
-  return { dot: 'bg-emerald-600', pill: 'bg-emerald-50 text-emerald-700 border-emerald-200', label: 'Verde · Estable' };
+  return { dot: 'bg-emerald-600', pill: 'bg-emerald-50 text-emerald-700 border-emerald-200', label: t('radar.healthGreen') };
 }
 
 export function OverviewRadarPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [radarMode, setRadarMode] = useState(true);
   const [alertAreaFilter, setAlertAreaFilter] = useState('ALL');
   const [alertTypeFilter, setAlertTypeFilter] = useState<'ALL' | 'BLOCKED' | 'UAT' | 'RELEASE'>('ALL');
@@ -79,10 +81,10 @@ export function OverviewRadarPage() {
             BOGOTÁ FMS
           </p>
           <h1 className="text-2xl sm:text-[32px] font-bold tracking-tight leading-tight">
-            Solicitudes de clientes
+            {t('radar.heroTitle')}
           </h1>
           <p className="text-xs sm:text-sm text-emerald-50/90 mt-1">
-            Consulta los tiquetes y las solicitudes de clientes por área.
+            {t('radar.heroSubtitle')}
           </p>
         </div>
 
@@ -96,7 +98,7 @@ export function OverviewRadarPage() {
             }
           >
             <span className="w-2 h-2 rounded-full bg-emerald-600" />
-            <span>Radar operativo activo</span>
+            <span>{t('radar.modeActive')}</span>
           </button>
           <button
             onClick={() => setRadarMode(false)}
@@ -106,7 +108,7 @@ export function OverviewRadarPage() {
                 : 'px-3.5 py-2 rounded-lg font-medium text-emerald-50 hover:bg-white/10'
             }
           >
-            Vista actual (resumen base)
+            {t('radar.modeBasic')}
           </button>
         </div>
       </section>
@@ -123,11 +125,11 @@ export function OverviewRadarPage() {
               className="bg-white border border-[#E2E6E3] hover:border-[#0F4C3A] rounded-xl p-3.5 text-left transition"
             >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#5F6C68]">
-                <span>Tiquetes activos</span>
+                <span>{t('radar.kpiActive')}</span>
                 <span className="w-2 h-2 rounded-full bg-[#0F4C3A]" />
               </div>
               <div className="text-2xl font-bold text-[#1A2421] mt-1">{data.totalActiveTickets}</div>
-              <p className="text-[11px] text-[#5F6C68] mt-0.5">En flujo operativo por área</p>
+              <p className="text-[11px] text-[#5F6C68] mt-0.5">{t('radar.kpiActiveSub')}</p>
             </button>
 
             <button
@@ -135,11 +137,11 @@ export function OverviewRadarPage() {
               className="bg-white border border-[#E2E6E3] hover:border-red-300 rounded-xl p-3.5 text-left transition"
             >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#5F6C68]">
-                <span>Bloqueados</span>
+                <span>{t('radar.kpiBlocked')}</span>
                 <span className="w-2 h-2 rounded-full bg-red-600" />
               </div>
               <div className="text-2xl font-bold text-red-700 mt-1">{data.totalBlockedTickets}</div>
-              <p className="text-[11px] text-red-700/80 mt-0.5">Requieren destrabe hoy</p>
+              <p className="text-[11px] text-red-700/80 mt-0.5">{t('radar.kpiBlockedSub')}</p>
             </button>
 
             <button
@@ -147,11 +149,11 @@ export function OverviewRadarPage() {
               className="bg-white border border-[#E2E6E3] hover:border-amber-300 rounded-xl p-3.5 text-left transition"
             >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#5F6C68]">
-                <span>Críticos / Alta prioridad</span>
+                <span>{t('radar.kpiHigh')}</span>
                 <span className="w-2 h-2 rounded-full bg-amber-500" />
               </div>
               <div className="text-2xl font-bold text-amber-700 mt-1">{data.totalHighPriorityTickets}</div>
-              <p className="text-[11px] text-[#5F6C68] mt-0.5">SLA y atención prioritaria</p>
+              <p className="text-[11px] text-[#5F6C68] mt-0.5">{t('radar.kpiHighSub')}</p>
             </button>
 
             <button
@@ -159,11 +161,11 @@ export function OverviewRadarPage() {
               className="bg-white border border-[#E2E6E3] hover:border-sky-300 rounded-xl p-3.5 text-left transition"
             >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#5F6C68]">
-                <span>Pendientes UAT</span>
+                <span>{t('radar.kpiPendingUat')}</span>
                 <span className="w-2 h-2 rounded-full bg-sky-600" />
               </div>
               <div className="text-2xl font-bold text-sky-700 mt-1">{data.totalPendingUat}</div>
-              <p className="text-[11px] text-[#5F6C68] mt-0.5">Pruebas o validación funcional</p>
+              <p className="text-[11px] text-[#5F6C68] mt-0.5">{t('radar.kpiPendingUatSub')}</p>
             </button>
 
             <button
@@ -171,11 +173,11 @@ export function OverviewRadarPage() {
               className="col-span-2 sm:col-span-1 bg-white border border-[#E2E6E3] hover:border-emerald-400 rounded-xl p-3.5 text-left transition"
             >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#5F6C68]">
-                <span>Próximos despliegues</span>
+                <span>{t('radar.kpiDeployments')}</span>
                 <span className="w-2 h-2 rounded-full bg-emerald-600" />
               </div>
               <div className="text-2xl font-bold text-[#0F4C3A] mt-1">{data.totalScheduledDeployments}</div>
-              <p className="text-[11px] text-[#5F6C68] mt-0.5">Ventanas programadas</p>
+              <p className="text-[11px] text-[#5F6C68] mt-0.5">{t('radar.kpiDeploymentsSub')}</p>
             </button>
           </section>
 
@@ -184,9 +186,9 @@ export function OverviewRadarPage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-3 border-b border-[#EEF1EF]">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-[#C8102E]" />
-                <h2 className="text-sm font-bold text-[#1A2421]">Atención inmediata</h2>
+                <h2 className="text-sm font-bold text-[#1A2421]">{t('radar.immediateAttention')}</h2>
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F8F9FA] border border-[#E2E6E3] text-[#5F6C68]">
-                  {alerts.length} {alerts.length === 1 ? 'aviso' : 'avisos'}
+                  {t('radar.noticeCount', { count: alerts.length })}
                 </span>
               </div>
 
@@ -196,7 +198,7 @@ export function OverviewRadarPage() {
                   onChange={(e) => setAlertAreaFilter(e.target.value)}
                   className="px-2.5 py-1 rounded-lg border border-[#E2E6E3] bg-[#F8F9FA]"
                 >
-                  <option value="ALL">Todas las áreas</option>
+                  <option value="ALL">{t('radar.allAreas')}</option>
                   {data.areas.map((a) => (
                     <option key={a.areaCode} value={a.areaCode}>{a.areaCode}</option>
                   ))}
@@ -204,10 +206,10 @@ export function OverviewRadarPage() {
 
                 <div className="inline-flex rounded-lg border border-[#E2E6E3] bg-[#F8F9FA] p-0.5 text-[11px]">
                   {[
-                    ['ALL', 'Todos'],
-                    ['BLOCKED', 'Bloqueos'],
-                    ['UAT', 'UAT'],
-                    ['RELEASE', 'Despliegues'],
+                    ['ALL', t('radar.filterAll')],
+                    ['BLOCKED', t('radar.filterBlocked')],
+                    ['UAT', t('radar.filterUat')],
+                    ['RELEASE', t('radar.filterRelease')],
                   ].map(([k, label]) => (
                     <button
                       key={k}
@@ -228,7 +230,7 @@ export function OverviewRadarPage() {
                     onClick={() => setDismissedKeys([])}
                     className="text-[11px] text-[#0F4C3A] font-medium hover:underline px-1"
                   >
-                    Restaurar avisos
+                    {t('radar.restoreNotices')}
                   </button>
                 )}
               </div>
@@ -236,7 +238,7 @@ export function OverviewRadarPage() {
 
             {alerts.length === 0 ? (
               <div className="py-4 text-center text-[#5F6C68] bg-[#F8F9FA] rounded-lg border border-dashed border-[#E2E6E3]">
-                No hay avisos pendientes con este filtro.
+                {t('radar.noNotices')}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
@@ -273,7 +275,7 @@ export function OverviewRadarPage() {
                           setDismissedKeys((prev) => [...prev, key]);
                         }}
                         className="text-[#5F6C68] hover:text-[#1A2421] p-1"
-                        title="Descartar aviso"
+                        title={t('radar.dismissNotice')}
                       >
                         ✕
                       </button>
@@ -289,17 +291,15 @@ export function OverviewRadarPage() {
       {/* Resumen por área */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base sm:text-lg font-bold text-[#1A2421]">Resumen por área</h2>
+          <h2 className="text-base sm:text-lg font-bold text-[#1A2421]">{t('radar.areaSummaryTitle')}</h2>
           <span className="text-[#5F6C68]">
-            {radarMode
-              ? 'Semáforo operativo y estados tipo Jira por área · Haz clic en un badge o en Abrir ↗'
-              : 'Mostrando vista base (contadores principales por área)'}
+            {radarMode ? t('radar.areaSummaryRadarHint') : t('radar.areaSummaryBasicHint')}
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {(data?.areas ?? []).map((area) => {
-            const hMeta = getHealthMeta(area.health);
+            const hMeta = getHealthMeta(area.health, t);
             return (
               <article
                 key={area.areaCode}
@@ -319,17 +319,17 @@ export function OverviewRadarPage() {
                       onClick={() => setPreviewArea(area)}
                       className="font-medium text-[#1A2421] hover:text-[#0F4C3A] inline-flex items-center gap-1"
                     >
-                      Abrir ↗
+                      {t('radar.openArea')}
                     </button>
                   </div>
 
                   <div className="grid grid-cols-5 gap-2 text-center">
                     {[
-                      ['Tiquetes', area.ticketsTotal],
+                      [t('radar.colTickets'), area.ticketsTotal],
                       ['ETC', area.etcTotal],
                       ['UAT', area.uatTotal],
                       ['CSR', area.csrTotal],
-                      ['Despl.', area.deploymentsTotal],
+                      [t('radar.colDeploys'), area.deploymentsTotal],
                     ].map(([label, val]) => (
                       <div key={String(label)} className="bg-[#F8F9FA] border border-[#EEF1EF] rounded-lg py-2.5 px-1">
                         <div className="text-[11px] text-[#5F6C68]">{label}</div>
@@ -345,7 +345,7 @@ export function OverviewRadarPage() {
                       onClick={() => setPreviewArea(area)}
                       className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold"
                     >
-                      En progreso: {area.inProgressCount}
+                      {t('radar.inProgress')}: {area.inProgressCount}
                     </button>
                     <button
                       onClick={() => setPreviewArea(area)}
@@ -355,13 +355,13 @@ export function OverviewRadarPage() {
                           : 'bg-[#F8F9FA] text-[#5F6C68] border-[#E2E6E3]'
                       }`}
                     >
-                      Bloqueados: {area.blockedCount}
+                      {t('radar.blocked')}: {area.blockedCount}
                     </button>
                     <button
                       onClick={() => setPreviewArea(area)}
                       className="px-2 py-0.5 rounded-full bg-[#EAF3F0] text-[#0F4C3A] border border-[#0F4C3A]/20 font-semibold"
                     >
-                      Listos release: {area.readyReleaseCount}
+                      {t('radar.readyRelease')}: {area.readyReleaseCount}
                     </button>
                   </div>
                 )}
@@ -378,8 +378,8 @@ export function OverviewRadarPage() {
             <div className="px-5 py-4 border-b border-[#E2E6E3] bg-[#F8F9FA] flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-lg font-bold text-[#1A2421]">{previewArea.areaCode}</span>
-                <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${getHealthMeta(previewArea.health).pill}`}>
-                  {getHealthMeta(previewArea.health).label}
+                <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${getHealthMeta(previewArea.health, t).pill}`}>
+                  {getHealthMeta(previewArea.health, t).label}
                 </span>
               </div>
               <button onClick={() => setPreviewArea(null)} className="text-[#5F6C68] hover:text-[#1A2421]">✕</button>
@@ -388,27 +388,27 @@ export function OverviewRadarPage() {
             <div className="flex-1 p-5 space-y-4 overflow-y-auto">
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="p-3 rounded-xl bg-[#F8F9FA] border border-[#E2E6E3]">
-                  <span className="text-[11px] text-[#5F6C68] block">En progreso</span>
+                  <span className="text-[11px] text-[#5F6C68] block">{t('radar.inProgress')}</span>
                   <span className="text-lg font-bold text-blue-700">{previewArea.inProgressCount}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-[#F8F9FA] border border-[#E2E6E3]">
-                  <span className="text-[11px] text-[#5F6C68] block">Bloqueados</span>
+                  <span className="text-[11px] text-[#5F6C68] block">{t('radar.blocked')}</span>
                   <span className="text-lg font-bold text-red-700">{previewArea.blockedCount}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-[#F8F9FA] border border-[#E2E6E3]">
-                  <span className="text-[11px] text-[#5F6C68] block">Listos release</span>
+                  <span className="text-[11px] text-[#5F6C68] block">{t('radar.readyRelease')}</span>
                   <span className="text-lg font-bold text-[#0F4C3A]">{previewArea.readyReleaseCount}</span>
                 </div>
               </div>
 
               <div className="p-3.5 rounded-xl bg-[#EAF3F0]/60 border border-[#0F4C3A]/15 text-[#0F4C3A]">
-                Desde aquí puedes entrar directamente al espacio operativo de <strong>{previewArea.areaCode}</strong> para gestionar su tablero Kanban, CSRs, UAT/ETC y Despliegues.
+                {t('radar.drawerHint', { area: previewArea.areaCode })}
               </div>
             </div>
 
             <div className="px-5 py-3.5 border-t border-[#E2E6E3] bg-[#F8F9FA] flex items-center justify-between">
               <button onClick={() => setPreviewArea(null)} className="px-3.5 py-1.5 rounded-lg border border-[#E2E6E3] bg-white">
-                Cerrar
+                {t('common.close')}
               </button>
               <button
                 onClick={() => {
@@ -418,7 +418,7 @@ export function OverviewRadarPage() {
                 }}
                 className="px-4 py-1.5 rounded-lg bg-[#0F4C3A] hover:bg-[#0A3629] text-white font-semibold"
               >
-                Ir al espacio del área →
+                {t('radar.goToAreaSpace')}
               </button>
             </div>
           </aside>
