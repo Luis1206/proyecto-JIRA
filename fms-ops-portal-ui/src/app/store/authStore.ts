@@ -1,21 +1,24 @@
 import { create } from 'zustand';
 import type { Member } from '../../entities/member/model/types';
-import type { Lang } from '../../shared/i18n/translations';
+import { applyAppLang, getSavedLang, type AppLang } from '../../shared/i18n/config';
 
 interface AuthState {
   member: Member | null;
   initialized: boolean;
-  lang: Lang;
+  lang: AppLang;
   setMember: (member: Member | null) => void;
-  setInitialized: (value: boolean) => void;
-  setLang: (lang: Lang) => void;
+  setInitialized: (initialized: boolean) => void;
+  setLang: (lang: AppLang) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
   member: null,
   initialized: false,
-  lang: 'ES',
+  lang: getSavedLang(),
   setMember: (member) => set({ member }),
   setInitialized: (initialized) => set({ initialized }),
-  setLang: (lang) => set({ lang }),
+  setLang: (lang) => {
+    applyAppLang(lang);
+    set({ lang });
+  },
 }));

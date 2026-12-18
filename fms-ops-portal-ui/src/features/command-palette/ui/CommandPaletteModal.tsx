@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export interface CommandPaletteItem {
   label: string;
@@ -23,6 +24,7 @@ export function CommandPaletteModal({
   onSelect,
   onClose,
 }: CommandPaletteModalProps) {
+  const { t } = useTranslation();
   if (!open) return null;
 
   return (
@@ -46,7 +48,7 @@ export function CommandPaletteModal({
                 onSelect(items[0].to);
               }
             }}
-            placeholder="Buscar áreas, vistas o acciones..."
+            placeholder={t('commandPalette.placeholder')}
             className="flex-1 text-sm text-[#1A2421] placeholder-[#5F6C68] focus:outline-none"
           />
           <button
@@ -60,7 +62,9 @@ export function CommandPaletteModal({
 
         <div className="p-2 max-h-72 overflow-y-auto text-xs space-y-1">
           {items.length === 0 ? (
-            <div className="py-6 text-center text-[#5F6C68]">Sin resultados para "{query}"</div>
+            <div className="py-6 text-center text-[#5F6C68]">
+              {t('commandPalette.empty', { query })}
+            </div>
           ) : (
             items.map((item) => (
               <button
@@ -79,10 +83,8 @@ export function CommandPaletteModal({
         </div>
 
         <div className="px-4 py-2 bg-[#F7F8F7] border-t border-[#EEF1EF] flex items-center justify-between text-[11px] text-[#5F6C68]">
-          <span>Navegación rápida de LG CNS FMS</span>
-          <span>
-            Presiona <strong>Enter</strong> para ir o <strong>ESC</strong> para cerrar
-          </span>
+          <span>{t('commandPalette.footerTitle')}</span>
+          <span>{t('commandPalette.footerHint')}</span>
         </div>
       </div>
     </div>
