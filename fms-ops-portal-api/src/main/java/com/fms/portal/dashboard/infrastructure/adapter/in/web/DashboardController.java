@@ -2,7 +2,7 @@ package com.fms.portal.dashboard.infrastructure.adapter.in.web;
 
 import com.fms.portal.dashboard.application.service.DashboardService;
 import com.fms.portal.identity.domain.model.Member;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,8 +26,7 @@ public class DashboardController {
     }
 
     @GetMapping("/my-workspace")
-    public Map<String, List<DashboardService.MyWorkspaceItem>> myWorkspace(Authentication authentication) {
-        Member actor = (Member) authentication.getPrincipal();
+    public Map<String, List<DashboardService.MyWorkspaceItem>> myWorkspace(@AuthenticationPrincipal Member actor) {
         return Map.of("items", dashboardService.getMyWorkspace(actor));
     }
 }

@@ -7,7 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -39,8 +39,7 @@ public class AreaController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
-    public AreaDto create(Authentication authentication, @Valid @RequestBody CreateAreaRequest request) {
-        Member actor = (Member) authentication.getPrincipal();
+    public AreaDto create(@AuthenticationPrincipal Member actor, @Valid @RequestBody CreateAreaRequest request) {
         return AreaDto.from(areaUseCase.createArea(actor, AreaCode.of(request.code()), request.name()));
     }
 }

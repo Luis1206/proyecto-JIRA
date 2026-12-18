@@ -10,7 +10,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -53,10 +53,9 @@ public class KnowledgeController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public KnowledgeService.KnowledgeDocView create(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @Valid @RequestBody CreateDocRequest req
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         return knowledgeService.create(
                 actor, req.areaCode(), req.category(), req.title(), req.summary(),
                 req.fileType(), req.fileName(), req.version(), req.essential(), req.pinned(), req.sections()
@@ -66,7 +65,7 @@ public class KnowledgeController {
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public KnowledgeService.KnowledgeDocView upload(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @RequestParam("file") MultipartFile file,
             @RequestParam("title") String title,
             @RequestParam("category") String category,
@@ -78,7 +77,6 @@ public class KnowledgeController {
         if (file.isEmpty()) {
             throw DomainException.badRequest("EMPTY_FILE", "Debes adjuntar un archivo.");
         }
-        Member actor = (Member) authentication.getPrincipal();
         String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "documento.pdf";
         String fileType = inferFileType(fileName);
 
