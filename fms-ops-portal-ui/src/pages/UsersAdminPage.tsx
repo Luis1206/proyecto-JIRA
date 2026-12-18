@@ -1,5 +1,6 @@
 import { useState, useMemo, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Search, Plus, KeyRound, ShieldCheck, X } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../shared/api/client';
 import { getInitials, createRandomPassword } from '../shared/lib/formatters';
@@ -28,8 +29,15 @@ function getRoleBadgeClass(role: Role): string {
 
 export function UsersAdminPage() {
   const { member: current } = useAuthStore();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const isLeader = current?.role === 'LEADER';
+
+  const getStatusLabel = (st: DerivedStatus) => {
+    if (st === 'Activo') return t('usersAdmin.statusActive');
+    if (st === 'Pendiente clave') return t('usersAdmin.statusPendingPwd');
+    return t('usersAdmin.statusInactive');
+  };
 
   // Filters
   const [search, setSearch] = useState('');
@@ -118,9 +126,9 @@ export function UsersAdminPage() {
       queryClient.invalidateQueries({ queryKey: ['members'] });
       setShowNewModal(false);
       setModalError(null);
-      showToast(`Usuario "${newUsername.trim().toLowerCase()}" creado correctamente`);
+      showToast(t('usersAdmin.toastCreated', { username: newUsername.trim().toLowerCase() }));
     },
-    onError: (err) => setModalError(extractErrorMessage(err, 'No se pudo crear el usuario')),
+    onError: (err) => setModalError(extractErrorMessage(err, t('usersAdmin.errCreate'))),
   });
 
   const updateMutation = useMutation({
@@ -136,10 +144,10 @@ export function UsersAdminPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['members'] });
       setDrawerError(null);
-      showToast('Cambios guardados correctamente');
+      showToast(t('usersAdmin.toastSaved'));
     },
     onError: (err) => {
-      const msg = extractErrorMessage(err, 'No se pudo actualizar el usuario');
+      const msg = extractErrorMessage(err, t('usersAdmin.errUpdate'));
       setDrawerError(msg);
       showToast(msg);
     },
@@ -154,10 +162,10 @@ export function UsersAdminPage() {
       setGeneratedTempPwd(tempPassword);
       setDrawerError(null);
       queryClient.invalidateQueries({ queryKey: ['members'] });
-      showToast('Contraseña temporal generada y sesiones revocadas');
+      showToast(t('usersAdmin.toastPwdGenerated'));
     },
     onError: (err) => {
-      const msg = extractErrorMessage(err, 'No se pudo restablecer la contraseña');
+      const msg = extractErrorMessage(err, t('usersAdmin.errResetPwd'));
       setDrawerError(msg);
       showToast(msg);
     },
@@ -257,12 +265,12 @@ export function UsersAdminPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#EEF1EF]">
           <div>
             <h1 className="text-lg sm:text-xl font-bold text-[#1A2421] tracking-tight">
-              Administración de usuarios
+              {t('usersAdmin.title')}
             </h1>
             <p className="text-xs sm:text-[13px] text-[#5F6C68] mt-0.5">
               {isLeader
-                ? `Como LEADER gestionas los miembros y accesos de tu área (${current?.areaCode}).`
-                : 'Como ADMIN gestionas miembros, roles y acceso a todas las áreas.'}
+                ? t('usersAdmin.subtitleLeader', { area: current?.areaCode })
+                : t('usersAdmin.subtitleAdmin')}
             </p>
           </div>
 
@@ -272,7 +280,7 @@ export function UsersAdminPage() {
             className="self-start sm:self-auto px-4 py-2 rounded-lg bg-[#0F4C3A] hover:bg-[#0A3629] text-white text-xs font-semibold transition shadow-2xs inline-flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
-            <span>Nuevo usuario</span>
+            <span>{t('usersAdmin.newUser')}</span>
           </button>
         </div>
 
@@ -284,7 +292,7 @@ export function UsersAdminPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por usuario o nombre..."
+              placeholder={t('usersAdmin.searchPlaceholder')}
               className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-[#E2E6E4] bg-[#F7F8F7] focus:bg-white focus:outline-none focus:border-[#0F4C3A] transition"
             />
           </div>
@@ -295,7 +303,7 @@ export function UsersAdminPage() {
               onChange={(e) => setRoleFilter(e.target.value as 'all' | Role)}
               className="px-3 py-1.5 rounded-lg border border-[#E2E6E4] bg-white text-[#1A2421] focus:outline-none focus:border-[#0F4C3A]"
             >
-              <option value="all">Rol: Todos</option>
+              <option value="all">{t('usersAdmin.roleAll')}</option>
               <option value="ADMIN">ADMIN</option>
               <option value="LEADER">LEADER</option>
               <option value="MEMBER">MEMBER</option>
@@ -306,7 +314,7 @@ export function UsersAdminPage() {
               onChange={(e) => setAreaFilter(e.target.value)}
               className="px-3 py-1.5 rounded-lg border border-[#E2E6E4] bg-white text-[#1A2421] focus:outline-none focus:border-[#0F4C3A]"
             >
-              <option value="all">Área: Todas</option>
+              <option value="all">{t('usersAdmin.areaAll')}</option>
               {areas.map((a) => (
                 <option key={a.code} value={a.code}>
                   {a.code}
@@ -319,10 +327,10 @@ export function UsersAdminPage() {
               onChange={(e) => setStatusFilter(e.target.value as 'all' | DerivedStatus)}
               className="px-3 py-1.5 rounded-lg border border-[#E2E6E4] bg-white text-[#1A2421] focus:outline-none focus:border-[#0F4C3A]"
             >
-              <option value="all">Estado: Todos</option>
-              <option value="Activo">Activo</option>
-              <option value="Pendiente clave">Pendiente clave</option>
-              <option value="Inactivo">Inactivo</option>
+              <option value="all">{t('usersAdmin.statusAll')}</option>
+              <option value="Activo">{t('usersAdmin.statusActive')}</option>
+              <option value="Pendiente clave">{t('usersAdmin.statusPendingPwd')}</option>
+              <option value="Inactivo">{t('usersAdmin.statusInactive')}</option>
             </select>
           </div>
         </div>
@@ -332,26 +340,26 @@ export function UsersAdminPage() {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-[#E2E6E4] text-[#5F6C68] font-semibold bg-[#F7F8F7]/70">
-                <th className="py-3 px-3 whitespace-nowrap">Usuario</th>
-                <th className="py-3 px-3 whitespace-nowrap">Nombre</th>
-                <th className="py-3 px-3 whitespace-nowrap">Rol</th>
-                <th className="py-3 px-3 whitespace-nowrap">Área</th>
-                <th className="py-3 px-3 whitespace-nowrap">Estado</th>
-                <th className="py-3 px-3 whitespace-nowrap">Alta</th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">Acciones</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t('usersAdmin.colUser')}</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t('usersAdmin.colName')}</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t('usersAdmin.colRole')}</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t('usersAdmin.colAreas')}</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t('usersAdmin.colStatus')}</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t('usersAdmin.colCreated')}</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">{t('usersAdmin.colActions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EEF1EF]">
               {isLoading ? (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-[#5F6C68]">
-                    Cargando miembros...
+                    {t('usersAdmin.loading')}
                   </td>
                 </tr>
               ) : filteredMembers.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-[#5F6C68]">
-                    No hay usuarios que coincidan con los filtros seleccionados.
+                    {t('usersAdmin.empty')}
                   </td>
                 </tr>
               ) : (
@@ -368,7 +376,7 @@ export function UsersAdminPage() {
                         {m.username}
                         {isSelf && (
                           <span className="ml-1.5 font-sans text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#EAF3F0] text-[#0F4C3A]">
-                            Tú
+                            {t('usersAdmin.youBadge')}
                           </span>
                         )}
                       </td>
@@ -398,17 +406,17 @@ export function UsersAdminPage() {
                         {status === 'Activo' ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                            Activo
+                            {t('usersAdmin.statusActive')}
                           </span>
                         ) : status === 'Pendiente clave' ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                            Pendiente clave
+                            {t('usersAdmin.statusPendingPwd')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
-                            Inactivo
+                            {t('usersAdmin.statusInactive')}
                           </span>
                         )}
                       </td>
@@ -425,14 +433,14 @@ export function UsersAdminPage() {
                             onClick={() => openDrawer(m, false)}
                             className="px-2.5 py-1 rounded-md border border-[#E2E6E4] bg-white hover:border-[#0F4C3A] hover:text-[#0F4C3A] font-medium transition"
                           >
-                            Editar
+                            {t('usersAdmin.edit')}
                           </button>
                           <button
                             type="button"
                             onClick={() => openDrawer(m, true)}
                             className="px-2.5 py-1 rounded-md border border-[#E2E6E4] bg-white hover:border-amber-400 hover:text-amber-800 font-medium transition"
                           >
-                            Clave
+                            {t('usersAdmin.key')}
                           </button>
                           <button
                             type="button"
@@ -444,7 +452,7 @@ export function UsersAdminPage() {
                                 : 'border-red-200 bg-white text-red-700 hover:bg-red-50'
                             }`}
                           >
-                            {!m.active ? 'Activar' : 'Desactivar'}
+                            {!m.active ? t('usersAdmin.activate') : t('usersAdmin.deactivate')}
                           </button>
                         </div>
                       </td>
@@ -459,9 +467,9 @@ export function UsersAdminPage() {
         {/* Pie de tabla */}
         <div className="pt-3 border-t border-[#EEF1EF] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5F6C68]">
           <span>
-            Mostrando {filteredMembers.length} de {members.length} usuarios · {activeCount} activos
+            {t('usersAdmin.footerSummary', { shown: filteredMembers.length, total: members.length, active: activeCount })}
           </span>
-          <span>Tip: Haz clic en cualquier fila para abrir el panel de gestión y seguridad.</span>
+          <span>{t('usersAdmin.footerTip')}</span>
         </div>
       </section>
 
@@ -532,11 +540,11 @@ export function UsersAdminPage() {
               {/* Perfil y permisos */}
               <div className="space-y-3">
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#5F6C68]">
-                  Perfil y permisos
+                  {t('usersAdmin.drawerProfile')}
                 </h3>
 
                 <div>
-                  <label className="block font-semibold text-[#1A2421] mb-1">Nombre completo</label>
+                  <label className="block font-semibold text-[#1A2421] mb-1">{t('usersAdmin.colName')}</label>
                   <input
                     type="text"
                     value={editDisplayName}
@@ -547,7 +555,7 @@ export function UsersAdminPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-[#1A2421] mb-1">Rol</label>
+                    <label className="block font-semibold text-[#1A2421] mb-1">{t('usersAdmin.roleLabel')}</label>
                     <select
                       value={editRole}
                       onChange={(e) => setEditRole(e.target.value as Role)}
@@ -560,7 +568,7 @@ export function UsersAdminPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#1A2421] mb-1">Estado</label>
+                    <label className="block font-semibold text-[#1A2421] mb-1">{t('usersAdmin.drawerStatus')}</label>
                     <div
                       className={`px-3 py-2 rounded-lg border font-semibold ${
                         getMemberStatus(drawerMember) === 'Activo'
@@ -570,21 +578,21 @@ export function UsersAdminPage() {
                             : 'bg-gray-100 text-gray-600 border-gray-200'
                       }`}
                     >
-                      {getMemberStatus(drawerMember)}
+                      {getStatusLabel(getMemberStatus(drawerMember))}
                     </div>
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block font-semibold text-[#1A2421]">Áreas asignadas</label>
+                    <label className="block font-semibold text-[#1A2421]">{t('usersAdmin.assignedAreas')}</label>
                     {!isLeader && areas.length > 1 && (
                       <button
                         type="button"
                         onClick={() => setEditAreaCodes((prev) => toggleAllAreas(prev))}
                         className="text-[11px] font-semibold text-[#0F4C3A] hover:underline"
                       >
-                        {editAreaCodes.length === areas.length ? 'Dejar solo una' : 'Seleccionar todas'}
+                        {editAreaCodes.length === areas.length ? t('usersAdmin.keepOne') : t('usersAdmin.selectAll')}
                       </button>
                     )}
                   </div>
@@ -617,22 +625,20 @@ export function UsersAdminPage() {
                   disabled={updateMutation.isPending}
                   className="w-full py-2 rounded-lg bg-[#0F4C3A] hover:bg-[#0A3629] disabled:opacity-50 text-white font-semibold transition shadow-2xs"
                 >
-                  {updateMutation.isPending ? 'Guardando...' : 'Guardar cambios'}
+                  {updateMutation.isPending ? t('usersAdmin.saving') : t('usersAdmin.saveChanges')}
                 </button>
               </div>
 
               {/* Seguridad de acceso */}
               <div className="pt-4 border-t border-[#E2E6E4] space-y-2.5">
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#5F6C68] flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#0F4C3A]" /> Seguridad de acceso
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#0F4C3A]" /> {t('usersAdmin.drawerSecurity')}
                 </h3>
 
                 <div className="p-3.5 rounded-xl bg-[#F7F8F7] border border-[#E2E6E4] space-y-2.5">
                   <div>
-                    <strong className="block text-[#1A2421]">Generar contraseña temporal</strong>
-                    <span className="text-[11px] text-[#5F6C68]">
-                      Revoca sesiones activas y pasa al usuario a <em>Pendiente clave</em> hasta cambiarla.
-                    </span>
+                    <strong className="block text-[#1A2421]">{t('usersAdmin.genTempPwdTitle')}</strong>
+                    <span className="text-[11px] text-[#5F6C68]">{t('usersAdmin.genTempPwdHint')}</span>
                   </div>
                   <button
                     type="button"
@@ -644,14 +650,14 @@ export function UsersAdminPage() {
                     className="w-full py-2 rounded-lg border border-[#0F4C3A] bg-white hover:bg-[#EAF3F0] text-[#0F4C3A] font-semibold transition inline-flex items-center justify-center gap-1.5"
                   >
                     <KeyRound className="w-3.5 h-3.5" />
-                    {resetPasswordMutation.isPending ? 'Generando...' : 'Generar contraseña temporal'}
+                    {resetPasswordMutation.isPending ? t('usersAdmin.generating') : t('usersAdmin.genTempPwdTitle')}
                   </button>
 
                   {generatedTempPwd && (
                     <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
                       <div>
                         <span className="block text-[10px] font-semibold text-amber-800 uppercase">
-                          Clave generada (cópiala ahora)
+                          {t('usersAdmin.generatedPwdLabel')}
                         </span>
                         <code className="font-mono text-sm font-bold text-amber-950 select-all">
                           {generatedTempPwd}
@@ -659,10 +665,10 @@ export function UsersAdminPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => copyToClipboard(generatedTempPwd, 'Contraseña temporal copiada')}
+                        onClick={() => copyToClipboard(generatedTempPwd, t('usersAdmin.toastPwdCopied'))}
                         className="px-2.5 py-1.5 rounded bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold text-[11px] transition"
                       >
-                        Copiar
+                        {t('usersAdmin.copy')}
                       </button>
                     </div>
                   )}
@@ -671,11 +677,11 @@ export function UsersAdminPage() {
                 {/* Desactivar / Activar cuenta */}
                 <div className="p-3.5 rounded-xl bg-white border border-[#E2E6E4] flex items-center justify-between gap-3">
                   <div>
-                    <strong className="block text-[#1A2421]">Estado de cuenta</strong>
+                    <strong className="block text-[#1A2421]">{t('usersAdmin.accountStatus')}</strong>
                     <span className="text-[11px] text-[#5F6C68]">
                       {!drawerMember.active
-                        ? 'La cuenta está desactivada.'
-                        : 'Conserva historial de tiquetes al desactivar.'}
+                        ? t('usersAdmin.accountInactiveHint')
+                        : t('usersAdmin.accountActiveHint')}
                     </span>
                   </div>
                   <button
@@ -688,7 +694,7 @@ export function UsersAdminPage() {
                         : 'border-red-200 bg-white hover:bg-red-50 text-red-700'
                     }`}
                   >
-                    {!drawerMember.active ? 'Activar' : 'Desactivar'}
+                    {!drawerMember.active ? t('usersAdmin.activate') : t('usersAdmin.deactivate')}
                   </button>
                 </div>
               </div>
