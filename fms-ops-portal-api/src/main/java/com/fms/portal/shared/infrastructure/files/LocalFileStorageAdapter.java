@@ -1,6 +1,7 @@
 package com.fms.portal.shared.infrastructure.files;
 
 import com.fms.portal.shared.domain.DomainException;
+import com.fms.portal.shared.domain.port.out.FileStoragePort;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -10,7 +11,7 @@ import java.nio.file.Path;
 import java.util.UUID;
 
 @Component
-public class LocalFileStorageAdapter {
+public class LocalFileStorageAdapter implements FileStoragePort {
 
     private final Path rootDir;
 
