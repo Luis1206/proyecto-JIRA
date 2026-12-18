@@ -1,16 +1,12 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Search, ArrowRight, Flag, CheckCircle2, MessageSquare, Clock, Layers } from 'lucide-react';
 import { apiClient } from '../shared/api/client';
 import { Toast } from '../shared/ui/Toast';
 import { BlockReasonModal } from '../features/ticket-block-modal/ui/BlockReasonModal';
-import {
-  WORKFLOW_LABELS,
-  PRIORITY_LABELS,
-  getPriorityBadge,
-  getStatusBadge,
-} from '../entities/ticket/model/constants';
+import { getPriorityBadge, getStatusBadge } from '../entities/ticket/model/constants';
 import { useAuthStore } from '../app/store/authStore';
 
 interface MyWorkspaceItem {
@@ -40,34 +36,6 @@ interface TicketAuditLogView {
   createdAt: string;
 }
 
-function formatAuditEvent(log: TicketAuditLogView): string {
-  const fromState = log.fromValue ? WORKFLOW_LABELS[log.fromValue] ?? log.fromValue : null;
-  const toState = log.toValue ? WORKFLOW_LABELS[log.toValue] ?? log.toValue : null;
-  const fromPrio = log.fromValue ? PRIORITY_LABELS[log.fromValue] ?? log.fromValue : null;
-  const toPrio = log.toValue ? PRIORITY_LABELS[log.toValue] ?? log.toValue : null;
-
-  switch (log.action) {
-    case 'STATE_CHANGED':
-      if (fromState && toState) return `cambió el estado de "${fromState}" a "${toState}"`;
-      if (toState) return `cambió el estado a "${toState}"`;
-      return 'actualizó el estado del tiquete';
-    case 'ASSIGNEE_CHANGED':
-      if (log.toValue && log.toValue !== 'UNASSIGNED') return 'asignó o reasignó el responsable del tiquete';
-      return 'dejó el tiquete sin responsable asignado';
-    case 'PRIORITY_CHANGED':
-      if (fromPrio && toPrio) return `cambió la prioridad de "${fromPrio}" a "${toPrio}"`;
-      return 'actualizó la prioridad del tiquete';
-    case 'CREATED':
-      return 'creó el tiquete en esta área';
-    case 'ROUTED_FROM_INBOX':
-      return 'enrutó el tiquete desde la bandeja general';
-    case 'COMMENT_ADDED':
-      return 'publicó un comentario operativo';
-    default:
-      return log.toValue ? `${log.action}: ${log.toValue}` : log.action;
-  }
-}
-
 interface TicketDetailView {
   assignmentId: string;
   ticketNumber: string;
@@ -81,13 +49,7 @@ interface TicketDetailView {
   auditLogs: TicketAuditLogView[];
 }
 
-const LIFECYCLE_STEPS = [
-  { key: 'imported', short: '1. Tiquete', title: 'Tiquete importado', sub: 'CSV / Buzón' },
-  { key: 'area', short: '2. Área', title: 'Gestión en Área', sub: 'Estado & Dueño' },
-  { key: 'csr', short: '3. CSR', title: 'CSR Vinculado', sub: 'GitLab' },
-  { key: 'uat', short: '4. UAT/ETC', title: 'Validación UAT / ETC', sub: 'Conformidad' },
-  { key: 'deploy', short: '5. Despliegue', title: 'Despliegue & Notas', sub: 'Word (.docx)' },
-];
+const WORKFLOW_KEYS = ['TO_DO', 'IN_ANALYSIS', 'IN_PROGRESS', 'IN_QA', 'BLOCKED', 'RESOLVED'] as const;
 
 const NEXT_STATE_MAP: Record<string, string> = {
   TO_DO: 'IN_ANALYSIS',
@@ -99,6 +61,7 @@ const NEXT_STATE_MAP: Record<string, string> = {
 
 export function MyWorkspacePage() {
   const { member } = useAuthStore();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -109,6 +72,48 @@ export function MyWorkspacePage() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [blockModalItem, setBlockModalItem] = useState<MyWorkspaceItem | null>(null);
   const [blockReasonInput, setBlockReasonInput] = useState('');
+
+  const lifecycleSteps = useMemo(
+    () => [
+      { key: 'imported', title: t('workspace.stages.importedTitle'), sub: t('workspace.stages.importedSub') },
+      { key: 'area', title: t('workspace.stages.areaTitle'), sub: t('workspace.stages.areaSub') },
+      { key: 'csr', title: t('workspace.stages.csrTitle'), sub: t('workspace.stages.csrSub') },
+      { key: 'uat', title: t('workspace.stages.uatTitle'), sub: t('workspace.stages.uatSub') },
+      { key: 'deploy', title: t('workspace.stages.deployTitle'), sub: t('workspace.stages.deploySub') },
+    ],
+    [t]
+  );
+
+  const getStateLabel = (state: string) => t(`workspace.states.${state}`, { defaultValue: state });
+  const getPriorityLabel = (priority: string) => t(`workspace.priorities.${priority}`, { defaultValue: priority });
+
+  const formatAuditEvent = (log: TicketAuditLogView): string => {
+    const fromState = log.fromValue ? getStateLabel(log.fromValue) : null;
+    const toState = log.toValue ? getStateLabel(log.toValue) : null;
+    const fromPrio = log.fromValue ? getPriorityLabel(log.fromValue) : null;
+    const toPrio = log.toValue ? getPriorityLabel(log.toValue) : null;
+
+    switch (log.action) {
+      case 'STATE_CHANGED':
+        if (fromState && toState) return t('workspace.audit.stateChangedFromTo', { from: fromState, to: toState });
+        if (toState) return t('workspace.audit.stateChangedTo', { to: toState });
+        return t('workspace.audit.stateUpdated');
+      case 'ASSIGNEE_CHANGED':
+        if (log.toValue && log.toValue !== 'UNASSIGNED') return t('workspace.audit.assigneeChanged');
+        return t('workspace.audit.assigneeCleared');
+      case 'PRIORITY_CHANGED':
+        if (fromPrio && toPrio) return t('workspace.audit.priorityChanged', { from: fromPrio, to: toPrio });
+        return t('workspace.audit.priorityUpdated');
+      case 'CREATED':
+        return t('workspace.audit.created');
+      case 'ROUTED_FROM_INBOX':
+        return t('workspace.audit.routedFromInbox');
+      case 'COMMENT_ADDED':
+        return t('workspace.audit.commentAdded');
+      default:
+        return log.toValue ? `${log.action}: ${log.toValue}` : log.action;
+    }
+  };
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -121,7 +126,6 @@ export function MyWorkspacePage() {
       (await apiClient.get<{ items: MyWorkspaceItem[] }>('/dashboard/my-workspace')).data.items,
   });
 
-  // KPIs
   const kpis = useMemo(() => {
     const total = items.length;
     const blocked = items.filter((i) => i.workflowState === 'BLOCKED').length;
@@ -132,14 +136,12 @@ export function MyWorkspacePage() {
     return { total, blocked, qa, resolved, urgentOrBlocked, inProgress };
   }, [items]);
 
-  // Available areas
   const areas = useMemo(() => {
     const set = new Set(['FTS', 'PSDS', 'REPORT', 'LU', 'ETC']);
     items.forEach((i) => set.add(i.areaCode));
     return ['all', ...Array.from(set)];
   }, [items]);
 
-  // Filtered items
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
@@ -158,7 +160,6 @@ export function MyWorkspacePage() {
 
   const selected = filteredItems.find((i) => i.assignmentId === selectedId) ?? filteredItems[0] ?? null;
 
-  // Fetch detailed comments & audit logs for selected ticket
   const { data: detail } = useQuery({
     queryKey: ['ticket-detail', selected?.assignmentId],
     enabled: !!selected?.assignmentId,
@@ -166,9 +167,16 @@ export function MyWorkspacePage() {
       (await apiClient.get<TicketDetailView>(`/ticket-assignments/${selected!.assignmentId}`)).data,
   });
 
-  // Transition state mutation
   const transitionMutation = useMutation({
-    mutationFn: async ({ assignmentId, targetState, blockedReason }: { assignmentId: string; targetState: string; blockedReason?: string }) => {
+    mutationFn: async ({
+      assignmentId,
+      targetState,
+      blockedReason,
+    }: {
+      assignmentId: string;
+      targetState: string;
+      blockedReason?: string;
+    }) => {
       await apiClient.patch(`/ticket-assignments/${assignmentId}/transition`, {
         targetState,
         blockedReason: blockedReason || null,
@@ -177,14 +185,13 @@ export function MyWorkspacePage() {
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ['my-workspace'] });
       queryClient.invalidateQueries({ queryKey: ['ticket-detail', vars.assignmentId] });
-      showToast(`Estado actualizado a "${WORKFLOW_LABELS[vars.targetState] ?? vars.targetState}"`);
+      showToast(t('workspace.toastStateUpdated', { state: getStateLabel(vars.targetState) }));
     },
     onError: () => {
-      showToast('No se pudo cambiar el estado (verifica las reglas de transición).');
+      showToast(t('workspace.toastStateError'));
     },
   });
 
-  // Add comment mutation
   const commentMutation = useMutation({
     mutationFn: async ({ assignmentId, body }: { assignmentId: string; body: string }) => {
       await apiClient.post(`/ticket-assignments/${assignmentId}/comments`, { body });
@@ -192,7 +199,7 @@ export function MyWorkspacePage() {
     onSuccess: (_, vars) => {
       setCommentText('');
       queryClient.invalidateQueries({ queryKey: ['ticket-detail', vars.assignmentId] });
-      showToast('Comentario agregado al caso');
+      showToast(t('workspace.toastCommentAdded'));
     },
   });
 
@@ -246,32 +253,30 @@ export function MyWorkspacePage() {
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A2421]">
-              Mi espacio — Mis pendientes operativos
+              {t('workspace.title')}
             </h1>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#EAF3F0] text-[#0F4C3A] border border-[#0F4C3A]/20">
-              {member?.displayName ?? 'Miembro'}
+              {member?.displayName ?? 'Member'}
             </span>
           </div>
-          <p className="text-xs text-[#5F6C68] mt-1">
-            Consolida tus tiquetes, validaciones y seguimiento E2E en todas las áreas sin navegar pestaña por pestaña.
-          </p>
+          <p className="text-xs text-[#5F6C68] mt-1">{t('workspace.subtitle')}</p>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <div className="bg-white border border-[#E2E8F0] rounded-xl px-3.5 py-2.5">
-            <span className="text-[#5F6C68] block text-[11px]">Total asignados</span>
+            <span className="text-[#5F6C68] block text-[11px]">{t('workspace.kpiTotal')}</span>
             <span className="text-lg font-bold text-[#1A2421]">{kpis.total}</span>
           </div>
           <div className="bg-white border border-[#E2E8F0] rounded-xl px-3.5 py-2.5">
-            <span className="text-[#5F6C68] block text-[11px]">Bloqueados</span>
+            <span className="text-[#5F6C68] block text-[11px]">{t('workspace.kpiBlocked')}</span>
             <span className="text-lg font-bold text-red-700">{kpis.blocked}</span>
           </div>
           <div className="bg-white border border-[#E2E8F0] rounded-xl px-3.5 py-2.5">
-            <span className="text-[#5F6C68] block text-[11px]">En análisis / QA</span>
+            <span className="text-[#5F6C68] block text-[11px]">{t('workspace.kpiQa')}</span>
             <span className="text-lg font-bold text-amber-700">{kpis.qa}</span>
           </div>
           <div className="bg-white border border-[#E2E8F0] rounded-xl px-3.5 py-2.5">
-            <span className="text-[#5F6C68] block text-[11px]">Resueltos / Listos</span>
+            <span className="text-[#5F6C68] block text-[11px]">{t('workspace.kpiResolved')}</span>
             <span className="text-lg font-bold text-[#0F4C3A]">{kpis.resolved}</span>
           </div>
         </div>
@@ -282,11 +287,11 @@ export function MyWorkspacePage() {
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {[
-              { key: 'all', label: 'Todos mis ítems', count: kpis.total },
-              { key: 'blocked', label: 'Bloqueados / Urgentes', count: kpis.urgentOrBlocked },
-              { key: 'in_progress', label: 'En progreso', count: kpis.inProgress },
-              { key: 'qa', label: 'En análisis / QA', count: kpis.qa },
-              { key: 'resolved', label: 'Resueltos', count: kpis.resolved },
+              { key: 'all', label: t('workspace.filterAll'), count: kpis.total },
+              { key: 'blocked', label: t('workspace.filterBlocked'), count: kpis.urgentOrBlocked },
+              { key: 'in_progress', label: t('workspace.filterInProgress'), count: kpis.inProgress },
+              { key: 'qa', label: t('workspace.filterQa'), count: kpis.qa },
+              { key: 'resolved', label: t('workspace.filterResolved'), count: kpis.resolved },
             ].map((cat) => {
               const active = categoryFilter === cat.key;
               return (
@@ -311,7 +316,7 @@ export function MyWorkspacePage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar ID, asunto o área..."
+              placeholder={t('workspace.searchPlaceholder')}
               className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-[#F6F8F7] focus:bg-white focus:outline-none focus:border-[#0F4C3A] text-xs"
             />
           </div>
@@ -320,7 +325,7 @@ export function MyWorkspacePage() {
         {/* Chips de área */}
         <div className="pt-2.5 border-t border-[#EEF1EF] flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#5F6C68] mr-1">Filtrar por área:</span>
+            <span className="text-[11px] font-semibold text-[#5F6C68] mr-1">{t('workspace.filterByArea')}</span>
             {areas.map((area) => {
               const active = areaFilter === area;
               const count = area === 'all' ? items.length : items.filter((i) => i.areaCode === area).length;
@@ -334,13 +339,13 @@ export function MyWorkspacePage() {
                       : 'bg-[#F6F8F7] text-[#5F6C68] border-[#E2E8F0] hover:border-[#0F4C3A]/40 font-medium'
                   }`}
                 >
-                  {area === 'all' ? 'Todas las áreas' : area} ({count})
+                  {area === 'all' ? t('workspace.allAreas') : area} ({count})
                 </button>
               );
             })}
           </div>
           <span className="text-[11px] text-[#5F6C68]">
-            Mostrando {filteredItems.length} de {items.length} pendientes
+            {t('workspace.showingSummary', { shown: filteredItems.length, total: items.length })}
           </span>
         </div>
       </section>
@@ -348,15 +353,13 @@ export function MyWorkspacePage() {
       {/* Layout Dividido Principal */}
       {isLoading ? (
         <div className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center text-[#5F6C68]">
-          Cargando tus pendientes operativos...
+          {t('workspace.loading')}
         </div>
       ) : items.length === 0 ? (
         <div className="bg-white border border-dashed border-[#CBD5E1] rounded-xl p-10 text-center space-y-2">
           <Layers className="w-7 h-7 text-[#0F4C3A] mx-auto opacity-60" />
-          <p className="font-semibold text-[#1A2421]">No tienes tiquetes asignados actualmente</p>
-          <p className="text-[#5F6C68]">
-            Asígnate un tiquete dentro de cualquier área (FTS, PSDS, REPORT, LU, ETC) para verlo aquí con su línea de tiempo E2E.
-          </p>
+          <p className="font-semibold text-[#1A2421]">{t('workspace.emptyTitle')}</p>
+          <p className="text-[#5F6C68]">{t('workspace.emptySubtitle')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
@@ -364,7 +367,7 @@ export function MyWorkspacePage() {
           <section className="xl:col-span-5 space-y-2.5">
             {filteredItems.length === 0 ? (
               <div className="bg-white border border-dashed border-[#CBD5E1] rounded-xl p-8 text-center text-[#5F6C68]">
-                No hay pendientes que coincidan con los filtros seleccionados.
+                {t('workspace.emptyFiltered')}
               </div>
             ) : (
               filteredItems.map((item) => {
@@ -384,44 +387,41 @@ export function MyWorkspacePage() {
                           : 'border-[#E2E8F0] hover:border-[#0F4C3A]/50'
                     }`}
                   >
-                    {/* Fila 1: Área + Tipo + ID + Prioridad */}
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-1.5">
                         <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#0F4C3A] text-white">
                           {item.areaCode}
                         </span>
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded border bg-[#F6F8F7] text-[#1A2421] border-[#E2E8F0]">
-                          Tiquete
+                          {t('workspace.ticketBadge')}
                         </span>
                         <span className="font-mono text-xs font-bold text-[#1A2421]">{item.ticketNumber}</span>
                       </div>
                       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${getPriorityBadge(item.priority)}`}>
-                        {PRIORITY_LABELS[item.priority] ?? item.priority}
+                        {getPriorityLabel(item.priority)}
                       </span>
                     </div>
 
-                    {/* Título */}
                     <p className="text-xs sm:text-[13px] font-semibold text-[#1A2421] leading-snug">
                       {item.subject}
                     </p>
 
-                    {/* Bloqueo */}
                     {isBlocked && item.blockedReason && (
                       <div className="text-[11px] bg-red-50 text-red-700 border border-red-200 rounded-lg px-2.5 py-1.5 leading-tight">
-                        <strong>Bloqueo:</strong> {item.blockedReason}
+                        <strong>{t('workspace.blockerPrefix')}</strong> {item.blockedReason}
                       </div>
                     )}
 
-                    {/* Mini barra de progreso 5 etapas */}
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-[10px] text-[#5F6C68]">
                         <span>
-                          Etapa actual: <strong className="text-[#1A2421]">{LIFECYCLE_STEPS[stepIdx].title}</strong>
+                          {t('workspace.currentStage')}{' '}
+                          <strong className="text-[#1A2421]">{lifecycleSteps[stepIdx].title}</strong>
                         </span>
-                        <span>Etapa {stepIdx + 1} / 5</span>
+                        <span>{t('workspace.stageRatio', { current: stepIdx + 1 })}</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        {LIFECYCLE_STEPS.map((st, idx) => {
+                        {lifecycleSteps.map((st, idx) => {
                           let dotClass = 'bg-slate-200';
                           if (idx < stepIdx) dotClass = 'bg-emerald-600';
                           else if (idx === stepIdx) {
@@ -434,7 +434,6 @@ export function MyWorkspacePage() {
                       </div>
                     </div>
 
-                    {/* Pie con acciones rápidas */}
                     <div
                       className="pt-2 border-t border-[#EEF1EF] flex items-center justify-between gap-2"
                       onClick={(e) => e.stopPropagation()}
@@ -445,9 +444,9 @@ export function MyWorkspacePage() {
                         disabled={transitionMutation.isPending}
                         className={`px-2 py-1 rounded-lg border text-[11px] font-semibold focus:outline-none cursor-pointer ${getStatusBadge(item.workflowState)}`}
                       >
-                        {Object.entries(WORKFLOW_LABELS).map(([k, lbl]) => (
+                        {WORKFLOW_KEYS.map((k) => (
                           <option key={k} value={k}>
-                            {lbl}
+                            {getStateLabel(k)}
                           </option>
                         ))}
                       </select>
@@ -465,11 +464,11 @@ export function MyWorkspacePage() {
                         >
                           {isBlocked ? (
                             <>
-                              <CheckCircle2 className="w-3 h-3" /> Destrabar
+                              <CheckCircle2 className="w-3 h-3" /> {t('workspace.unblock')}
                             </>
                           ) : (
                             <>
-                              <Flag className="w-3 h-3" /> Bloquear
+                              <Flag className="w-3 h-3" /> {t('workspace.block')}
                             </>
                           )}
                         </button>
@@ -478,7 +477,7 @@ export function MyWorkspacePage() {
                           onClick={() => setSelectedId(item.assignmentId)}
                           className="px-2 py-1 rounded-lg text-[11px] font-semibold text-[#0F4C3A] hover:bg-[#EAF3F0] transition"
                         >
-                          Trazabilidad →
+                          {t('workspace.traceability')}
                         </button>
                       </div>
                     </div>
@@ -491,12 +490,9 @@ export function MyWorkspacePage() {
           {/* Columna derecha: Línea de tiempo visual del caso (E2E) */}
           <section className="xl:col-span-7 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs overflow-hidden xl:sticky xl:top-24">
             {!selected ? (
-              <div className="p-12 text-center text-[#5F6C68]">
-                Selecciona un pendiente de la lista izquierda para inspeccionar su línea de tiempo de extremo a extremo.
-              </div>
+              <div className="p-12 text-center text-[#5F6C68]">{t('workspace.selectHint')}</div>
             ) : (
               <>
-                {/* Header del detalle */}
                 <div className="px-5 py-4 border-b border-[#E2E8F0] bg-[#F6F8F7] flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -505,10 +501,10 @@ export function MyWorkspacePage() {
                       </span>
                       <span className="font-mono text-xs font-bold text-[#1A2421]">{selected.ticketNumber}</span>
                       <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${getStatusBadge(selected.workflowState)}`}>
-                        {WORKFLOW_LABELS[selected.workflowState] ?? selected.workflowState}
+                        {getStateLabel(selected.workflowState)}
                       </span>
                       <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${getPriorityBadge(selected.priority)}`}>
-                        {PRIORITY_LABELS[selected.priority] ?? selected.priority}
+                        {getPriorityLabel(selected.priority)}
                       </span>
                     </div>
                     <h2 className="text-base sm:text-lg font-bold text-[#1A2421] leading-snug">
@@ -525,8 +521,10 @@ export function MyWorkspacePage() {
                         className="px-3.5 py-2 rounded-lg bg-[#0F4C3A] hover:bg-[#0A3629] disabled:opacity-40 text-white font-semibold transition inline-flex items-center gap-1.5"
                       >
                         {selected.workflowState === 'BLOCKED'
-                          ? 'Destrabar y continuar'
-                          : `Avanzar a ${WORKFLOW_LABELS[NEXT_STATE_MAP[selected.workflowState]] ?? 'siguiente'}`}
+                          ? t('workspace.unblockAndContinue')
+                          : t('workspace.advanceTo', {
+                              state: getStateLabel(NEXT_STATE_MAP[selected.workflowState] ?? ''),
+                            })}
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     )}
@@ -534,46 +532,44 @@ export function MyWorkspacePage() {
                       to={`/areas/${selected.areaCode}`}
                       className="px-3 py-2 rounded-lg border border-[#E2E8F0] bg-white hover:bg-gray-50 text-[#1A2421] font-semibold transition"
                     >
-                      Abrir en {selected.areaCode}
+                      {t('workspace.openInArea', { area: selected.areaCode })}
                     </Link>
                   </div>
                 </div>
 
-                {/* Cuerpo */}
                 <div className="p-5 space-y-5">
-                  {/* Banner de bloqueo */}
                   {selected.workflowState === 'BLOCKED' && (
                     <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-0.5">
-                        <strong className="text-red-800 block">Caso detenido por bloqueo operativo</strong>
-                        <span className="text-red-700">{selected.blockedReason || 'Sin motivo registrado'}</span>
+                        <strong className="text-red-800 block">{t('workspace.blockedBannerTitle')}</strong>
+                        <span className="text-red-700">{selected.blockedReason || t('workspace.noReason')}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleToggleBlocker(selected)}
                         className="px-3 py-1.5 rounded-lg bg-white border border-red-300 text-red-800 font-semibold hover:bg-red-100 shrink-0 transition"
                       >
-                        Marcar como destrabado
+                        {t('workspace.markUnblocked')}
                       </button>
                     </div>
                   )}
 
-                  {/* 1. Stepper visual 5 etapas */}
+                  {/* Stepper visual 5 etapas */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A2421]">
-                        Línea de tiempo visual del caso (Extremo a Extremo)
+                        {t('workspace.timelineTitle')}
                       </h3>
                       <span className="text-[11px] text-[#5F6C68]">
-                        Etapa {Math.min(selected.currentStageIndex + 1, 5)} de 5
+                        {t('workspace.timelineStep', { current: Math.min(selected.currentStageIndex + 1, 5) })}
                       </span>
                     </div>
 
                     <div className="overflow-x-auto pb-2">
                       <div className="flex items-stretch gap-2 min-w-[620px]">
-                        {LIFECYCLE_STEPS.map((step, idx) => {
+                        {lifecycleSteps.map((step, idx) => {
                           const stepIdx = Math.min(Math.max(selected.currentStageIndex, 0), 4);
-                          const isLast = idx === LIFECYCLE_STEPS.length - 1;
+                          const isLast = idx === lifecycleSteps.length - 1;
                           const isDone = idx < stepIdx || (selected.workflowState === 'RESOLVED' && idx <= 1);
                           const isBlocked = idx === stepIdx && selected.workflowState === 'BLOCKED';
                           const isActive = idx === stepIdx && !isBlocked && !isDone;
@@ -620,22 +616,28 @@ export function MyWorkspacePage() {
                     </div>
                   </div>
 
-                  {/* 2. Artefactos vinculados */}
+                  {/* Artefactos vinculados */}
                   <div className="space-y-2.5">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A2421]">
-                      Resumen de trazabilidad
+                      {t('workspace.traceSummaryTitle')}
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                       <div className="p-3 rounded-xl bg-[#F6F8F7] border border-[#E2E8F0]">
-                        <span className="text-[10px] font-semibold uppercase text-[#5F6C68] block">Tiquete Origen</span>
-                        <span className="font-mono font-bold text-[#0F4C3A] text-sm block mt-0.5">{selected.ticketNumber}</span>
+                        <span className="text-[10px] font-semibold uppercase text-[#5F6C68] block">
+                          {t('workspace.originTicket')}
+                        </span>
+                        <span className="font-mono font-bold text-[#0F4C3A] text-sm block mt-0.5">
+                          {selected.ticketNumber}
+                        </span>
                         <span className="inline-block mt-1.5 text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-[#E2E8F0]">
-                          {WORKFLOW_LABELS[selected.workflowState] ?? selected.workflowState}
+                          {getStateLabel(selected.workflowState)}
                         </span>
                       </div>
 
                       <div className="p-3 rounded-xl bg-[#F6F8F7] border border-[#E2E8F0]">
-                        <span className="text-[10px] font-semibold uppercase text-[#5F6C68] block">Área Operativa</span>
+                        <span className="text-[10px] font-semibold uppercase text-[#5F6C68] block">
+                          {t('workspace.operationalArea')}
+                        </span>
                         <span className="font-bold text-[#1A2421] text-sm block mt-0.5">{selected.areaCode}</span>
                         <span className="inline-block mt-1.5 text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-[#E2E8F0]">
                           {member?.displayName}
@@ -643,42 +645,47 @@ export function MyWorkspacePage() {
                       </div>
 
                       <div className="p-3 rounded-xl bg-[#F6F8F7] border border-[#E2E8F0]">
-                        <span className="text-[10px] font-semibold uppercase text-[#5F6C68] block">CSR & UAT/ETC</span>
+                        <span className="text-[10px] font-semibold uppercase text-[#5F6C68] block">
+                          {t('workspace.csrUatEtc')}
+                        </span>
                         <span className="font-bold text-[#1A2421] text-sm block mt-0.5">
-                          {selected.currentStageIndex >= 2 ? 'Vinculado' : 'Pendiente'}
+                          {selected.currentStageIndex >= 2 ? t('workspace.linked') : t('workspace.pending')}
                         </span>
                         <Link
                           to={`/areas/${selected.areaCode}`}
                           className="inline-block mt-1.5 text-[10px] font-semibold text-[#0F4C3A] hover:underline"
                         >
-                          Gestionar en {selected.areaCode} →
+                          {t('workspace.manageInArea', { area: selected.areaCode })}
                         </Link>
                       </div>
 
                       <div className="p-3 rounded-xl bg-[#F6F8F7] border border-[#E2E8F0]">
-                        <span className="text-[10px] font-semibold uppercase text-[#5F6C68] block">Despliegue Destino</span>
+                        <span className="text-[10px] font-semibold uppercase text-[#5F6C68] block">
+                          {t('workspace.targetDeployment')}
+                        </span>
                         <span className="font-bold text-[#1A2421] text-sm block mt-0.5">
-                          {selected.currentStageIndex >= 4 ? 'Listo para release' : 'En preparación'}
+                          {selected.currentStageIndex >= 4
+                            ? t('workspace.readyForRelease')
+                            : t('workspace.inPreparation')}
                         </span>
                         <span className="inline-block mt-1.5 text-[10px] font-semibold px-2 py-0.5 rounded bg-[#EAF3F0] text-[#0F4C3A]">
-                          Notas .docx
+                          {t('workspace.notesDocx')}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* 3. Comentarios e Historial de Trazabilidad */}
+                  {/* Comentarios e Historial */}
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
-                    {/* Comentarios */}
                     <div className="border border-[#E2E8F0] rounded-xl p-3.5 flex flex-col justify-between gap-3">
                       <div className="space-y-2.5">
                         <h4 className="text-xs font-bold text-[#1A2421] flex items-center gap-1.5">
                           <MessageSquare className="w-3.5 h-3.5 text-[#0F4C3A]" />
-                          Notas y comentarios ({detail?.comments?.length ?? 0})
+                          {t('workspace.commentsTitle', { count: detail?.comments?.length ?? 0 })}
                         </h4>
                         <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
                           {!detail?.comments?.length ? (
-                            <p className="text-xs text-[#5F6C68] italic">Sin comentarios registrados aún.</p>
+                            <p className="text-xs text-[#5F6C68] italic">{t('workspace.noComments')}</p>
                           ) : (
                             detail.comments.map((c) => (
                               <div key={c.id} className="p-2.5 rounded-lg bg-[#F6F8F7] border border-[#EEF1EF]">
@@ -703,7 +710,7 @@ export function MyWorkspacePage() {
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') handlePostComment();
                           }}
-                          placeholder={`Añadir actualización como ${member?.displayName ?? 'usuario'}...`}
+                          placeholder={t('workspace.commentPlaceholder', { name: member?.displayName ?? 'user' })}
                           className="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] focus:outline-none focus:border-[#0F4C3A]"
                         />
                         <button
@@ -712,20 +719,19 @@ export function MyWorkspacePage() {
                           disabled={commentMutation.isPending || !commentText.trim()}
                           className="px-3 py-1.5 rounded-lg bg-[#0F4C3A] hover:bg-[#0A3629] disabled:opacity-50 text-white text-xs font-semibold transition"
                         >
-                          Enviar
+                          {t('workspace.send')}
                         </button>
                       </div>
                     </div>
 
-                    {/* Historial cronológico */}
                     <div className="border border-[#E2E8F0] rounded-xl p-3.5 space-y-2.5">
                       <h4 className="text-xs font-bold text-[#1A2421] flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-[#0F4C3A]" />
-                        Historial de trazabilidad
+                        {t('workspace.auditTitle')}
                       </h4>
                       <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
                         {!detail?.auditLogs?.length ? (
-                          <p className="text-xs text-[#5F6C68] italic">Sin eventos registrados.</p>
+                          <p className="text-xs text-[#5F6C68] italic">{t('workspace.noAudit')}</p>
                         ) : (
                           detail.auditLogs.map((log) => (
                             <div key={log.id} className="flex items-start gap-2 pb-2 border-b border-[#EEF1EF] last:border-0">
