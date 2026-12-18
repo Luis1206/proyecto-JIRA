@@ -9,8 +9,7 @@ import com.fms.portal.releases.infrastructure.adapter.out.persistence.*;
 import com.fms.portal.shared.domain.AreaCode;
 import com.fms.portal.shared.domain.DomainException;
 import com.fms.portal.tickets.domain.model.TicketWorkflowState;
-import com.fms.portal.tickets.infrastructure.adapter.out.persistence.SpringDataTicketAssignmentRepository;
-import com.fms.portal.tickets.infrastructure.adapter.out.persistence.SpringDataTicketRepository;
+import com.fms.portal.tickets.domain.port.in.TicketQueryPort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,8 +51,7 @@ public class DeploymentService {
     private final SpringDataDeploymentChecklistRepository checklistRepository;
     private final SpringDataCsrRepository csrRepository;
     private final SpringDataWorkRequestRepository workRequestRepository;
-    private final SpringDataTicketAssignmentRepository ticketAssignmentRepository;
-    private final SpringDataTicketRepository ticketRepository;
+    private final TicketQueryPort ticketQueryPort;
     private final AreaRepositoryPort areaRepository;
     private final MemberRepositoryPort memberRepository;
     private final ReleaseNotesGeneratorPort releaseNotesGenerator;
@@ -63,8 +61,7 @@ public class DeploymentService {
             SpringDataDeploymentChecklistRepository checklistRepository,
             SpringDataCsrRepository csrRepository,
             SpringDataWorkRequestRepository workRequestRepository,
-            SpringDataTicketAssignmentRepository ticketAssignmentRepository,
-            SpringDataTicketRepository ticketRepository,
+            TicketQueryPort ticketQueryPort,
             AreaRepositoryPort areaRepository,
             MemberRepositoryPort memberRepository,
             ReleaseNotesGeneratorPort releaseNotesGenerator
@@ -73,8 +70,7 @@ public class DeploymentService {
         this.checklistRepository = checklistRepository;
         this.csrRepository = csrRepository;
         this.workRequestRepository = workRequestRepository;
-        this.ticketAssignmentRepository = ticketAssignmentRepository;
-        this.ticketRepository = ticketRepository;
+        this.ticketQueryPort = ticketQueryPort;
         this.areaRepository = areaRepository;
         this.memberRepository = memberRepository;
         this.releaseNotesGenerator = releaseNotesGenerator;
@@ -179,8 +175,8 @@ public class DeploymentService {
             csrRepository.findById(csrId).ifPresent(csr -> {
                 csrLines.add(csr.getCsrNumber() + " — " + csr.getTitle());
                 for (UUID tid : csrRepository.findLinkedTicketIds(csrId)) {
-                    ticketRepository.findById(tid).ifPresent(t ->
-                            ticketLines.add(t.getTicketNumber() + " · " + t.getSubject() + " (" + csr.getCsrNumber() + ")")
+                    ticketQueryPort.findTicketById(tid).ifPresent(t ->
+                            ticketLines.add(t.ticketNumber() + " · " + t.subject() + " (" + csr.getCsrNumber() + ")")
                     );
                 }
                 for (UUID wid : csrRepository.findLinkedWorkRequestIds(csrId)) {
@@ -222,8 +218,8 @@ public class DeploymentService {
 
         for (UUID csrId : csrIds) {
             for (UUID ticketId : csrRepository.findLinkedTicketIds(csrId)) {
-                ticketAssignmentRepository.findByTicketIdAndAreaCode(ticketId, dep.getAreaCode())
-                        .ifPresent(a -> ticketStates.add(TicketWorkflowState.valueOf(a.getWorkflowState())));
+                ticketQueryPort.findWorkflowState(ticketId, dep.getAreaCode())
+                        .ifPresent(ticketStates::add);
             }
             for (UUID reqId : csrRepository.findLinkedWorkRequestIds(csrId)) {
                 workRequestRepository.findById(reqId)

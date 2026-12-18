@@ -3,8 +3,8 @@ package com.fms.portal.dashboard.application.service;
 import com.fms.portal.identity.domain.model.Area;
 import com.fms.portal.identity.domain.model.Member;
 import com.fms.portal.identity.domain.port.out.AreaRepositoryPort;
-import com.fms.portal.releases.infrastructure.adapter.out.persistence.*;
-import com.fms.portal.tickets.infrastructure.adapter.out.persistence.*;
+import com.fms.portal.releases.domain.port.in.ReleaseQueryPort;
+import com.fms.portal.tickets.domain.port.in.TicketQueryPort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,26 +50,17 @@ public class DashboardService {
     ) {}
 
     private final AreaRepositoryPort areaRepository;
-    private final SpringDataTicketAssignmentRepository ticketAssignmentRepository;
-    private final SpringDataTicketRepository ticketRepository;
-    private final SpringDataCsrRepository csrRepository;
-    private final SpringDataWorkRequestRepository workRequestRepository;
-    private final SpringDataDeploymentRepository deploymentRepository;
+    private final TicketQueryPort ticketQueryPort;
+    private final ReleaseQueryPort releaseQueryPort;
 
     public DashboardService(
             AreaRepositoryPort areaRepository,
-            SpringDataTicketAssignmentRepository ticketAssignmentRepository,
-            SpringDataTicketRepository ticketRepository,
-            SpringDataCsrRepository csrRepository,
-            SpringDataWorkRequestRepository workRequestRepository,
-            SpringDataDeploymentRepository deploymentRepository
+            TicketQueryPort ticketQueryPort,
+            ReleaseQueryPort releaseQueryPort
     ) {
         this.areaRepository = areaRepository;
-        this.ticketAssignmentRepository = ticketAssignmentRepository;
-        this.ticketRepository = ticketRepository;
-        this.csrRepository = csrRepository;
-        this.workRequestRepository = workRequestRepository;
-        this.deploymentRepository = deploymentRepository;
+        this.ticketQueryPort = ticketQueryPort;
+        this.releaseQueryPort = releaseQueryPort;
     }
 
     @Transactional(readOnly = true)
@@ -82,19 +73,21 @@ public class DashboardService {
 
         for (Area area : areas) {
             String code = area.code().value();
-            List<TicketAreaAssignmentJpaEntity> areaTickets = ticketAssignmentRepository.findByAreaCodeOrderByUpdatedAtDesc(code);
-            List<CsrJpaEntity> csrs = csrRepository.findByAreaCodeOrderByUpdatedAtDesc(code);
-            List<WorkRequestJpaEntity> uats = workRequestRepository.findByAreaCodeAndSectionOrderByUpdatedAtDesc(code, "UAT");
-            List<WorkRequestJpaEntity> etcs = workRequestRepository.findByAreaCodeAndSectionOrderByUpdatedAtDesc(code, "ETC");
-            List<DeploymentJpaEntity> deps = deploymentRepository.findByAreaCodeOrderByPlannedDateDesc(code);
+            List<TicketQueryPort.TicketAssignmentSummary> areaTickets = ticketQueryPort.findAssignmentsByArea(code);
+            int csrCount = releaseQueryPort.countCsrsByArea(code);
+            List<ReleaseQueryPort.WorkRequestSummary> uats = releaseQueryPort.findWorkRequestsByAreaAndSection(code, "UAT");
+            List<ReleaseQueryPort.WorkRequestSummary> etcs = releaseQueryPort.findWorkRequestsByAreaAndSection(code, "ETC");
+            List<ReleaseQueryPort.DeploymentSummary> deps = releaseQueryPort.findDeploymentsByArea(code);
 
-            int inProg = (int) areaTickets.stream().filter(t -> "IN_PROGRESS".equals(t.getWorkflowState())).count();
-            int blocked = (int) areaTickets.stream().filter(t -> "BLOCKED".equals(t.getWorkflowState())).count();
-            int active = (int) areaTickets.stream().filter(t -> !"RESOLVED".equals(t.getWorkflowState())).count();
-            int high = (int) areaTickets.stream().filter(t -> !"RESOLVED".equals(t.getWorkflowState()) && ("CRITICAL".equals(t.getPriority()) || "HIGH".equals(t.getPriority()))).count();
-            int pendingUat = (int) uats.stream().filter(u -> !"APPROVED".equals(u.getStatus())).count();
-            int readyRel = (int) deps.stream().filter(d -> "GREEN".equals(d.getReadinessStatus()) && !"COMPLETED".equals(d.getStatus())).count();
-            int schedDep = (int) deps.stream().filter(d -> !"COMPLETED".equals(d.getStatus())).count();
+            int inProg = (int) areaTickets.stream().filter(t -> "IN_PROGRESS".equals(t.workflowState())).count();
+            int blocked = (int) areaTickets.stream().filter(t -> "BLOCKED".equals(t.workflowState())).count();
+            int active = (int) areaTickets.stream().filter(t -> !"RESOLVED".equals(t.workflowState())).count();
+            int high = (int) areaTickets.stream()
+                    .filter(t -> !"RESOLVED".equals(t.workflowState()) && ("CRITICAL".equals(t.priority()) || "HIGH".equals(t.priority())))
+                    .count();
+            int pendingUat = (int) uats.stream().filter(u -> !"APPROVED".equals(u.status())).count();
+            int readyRel = (int) deps.stream().filter(d -> "GREEN".equals(d.readinessStatus()) && !"COMPLETED".equals(d.status())).count();
+            int schedDep = (int) deps.stream().filter(d -> !"COMPLETED".equals(d.status())).count();
 
             totalActive += active;
             totalBlocked += blocked;
@@ -102,20 +95,24 @@ public class DashboardService {
             totalPendingUat += pendingUat;
             totalScheduledDep += schedDep;
 
-            for (TicketAreaAssignmentJpaEntity bt : areaTickets) {
-                if ("BLOCKED".equals(bt.getWorkflowState())) {
-                    String num = ticketRepository.findById(bt.getTicketId()).map(TicketJpaEntity::getTicketNumber).orElse("TKT");
-                    alerts.add(new RadarAlert(code, "BLOCKED", num + " bloqueado en " + code, bt.getBlockedReason() != null ? bt.getBlockedReason() : "Requiere destrabe"));
+            for (TicketQueryPort.TicketAssignmentSummary bt : areaTickets) {
+                if ("BLOCKED".equals(bt.workflowState())) {
+                    alerts.add(new RadarAlert(
+                            code,
+                            "BLOCKED",
+                            bt.ticketNumber() + " bloqueado en " + code,
+                            bt.blockedReason() != null ? bt.blockedReason() : "Requiere destrabe"
+                    ));
                 }
             }
-            for (DeploymentJpaEntity d : deps) {
-                if ("GREEN".equals(d.getReadinessStatus()) && !"COMPLETED".equals(d.getStatus())) {
-                    alerts.add(new RadarAlert(code, "RELEASE", d.getVersion() + " listo para desplegar", "Semáforo verde · " + d.getEnvironment()));
+            for (ReleaseQueryPort.DeploymentSummary d : deps) {
+                if ("GREEN".equals(d.readinessStatus()) && !"COMPLETED".equals(d.status())) {
+                    alerts.add(new RadarAlert(code, "RELEASE", d.version() + " listo para desplegar", "Semáforo verde · " + d.environment()));
                 }
             }
 
             String health = blocked > 0 ? "RED" : (pendingUat > 0 || active > 0 ? "AMBER" : "GREEN");
-            cards.add(new AreaRadarCard(code, health, areaTickets.size(), etcs.size(), uats.size(), csrs.size(), deps.size(), inProg, blocked, readyRel));
+            cards.add(new AreaRadarCard(code, health, areaTickets.size(), etcs.size(), uats.size(), csrCount, deps.size(), inProg, blocked, readyRel));
         }
 
         return new RadarView(totalActive, totalBlocked, totalHigh, totalPendingUat, totalScheduledDep, alerts, cards);
@@ -123,11 +120,9 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public List<MyWorkspaceItem> getMyWorkspace(Member actor) {
-        return ticketAssignmentRepository.findAll().stream()
-                .filter(a -> actor.getId().equals(a.getAssigneeId()))
+        return ticketQueryPort.findAssignmentsByAssignee(actor.getId()).stream()
                 .map(a -> {
-                    TicketJpaEntity t = ticketRepository.findById(a.getTicketId()).orElse(null);
-                    int stage = switch (a.getWorkflowState()) {
+                    int stage = switch (a.workflowState()) {
                         case "TO_DO" -> 0;
                         case "IN_ANALYSIS", "IN_PROGRESS", "BLOCKED" -> 1;
                         case "IN_QA" -> 3;
@@ -135,13 +130,13 @@ public class DashboardService {
                         default -> 1;
                     };
                     return new MyWorkspaceItem(
-                            a.getId(),
-                            a.getAreaCode(),
-                            t != null ? t.getTicketNumber() : "TKT",
-                            t != null ? t.getSubject() : "(Sin asunto)",
-                            a.getWorkflowState(),
-                            a.getPriority(),
-                            a.getBlockedReason(),
+                            a.assignmentId(),
+                            a.areaCode(),
+                            a.ticketNumber(),
+                            a.subject(),
+                            a.workflowState(),
+                            a.priority(),
+                            a.blockedReason(),
                             stage
                     );
                 })
