@@ -4,7 +4,7 @@ import com.fms.portal.identity.domain.model.Member;
 import com.fms.portal.identity.domain.port.out.AreaRepositoryPort;
 import com.fms.portal.identity.domain.port.out.MemberRepositoryPort;
 import com.fms.portal.releases.domain.model.ReleaseReadinessEvaluator;
-import com.fms.portal.releases.infrastructure.adapter.out.docx.DocxReleaseNotesGenerator;
+import com.fms.portal.releases.domain.port.out.ReleaseNotesGeneratorPort;
 import com.fms.portal.releases.infrastructure.adapter.out.persistence.*;
 import com.fms.portal.shared.domain.AreaCode;
 import com.fms.portal.shared.domain.DomainException;
@@ -56,7 +56,7 @@ public class DeploymentService {
     private final SpringDataTicketRepository ticketRepository;
     private final AreaRepositoryPort areaRepository;
     private final MemberRepositoryPort memberRepository;
-    private final DocxReleaseNotesGenerator docxGenerator;
+    private final ReleaseNotesGeneratorPort releaseNotesGenerator;
 
     public DeploymentService(
             SpringDataDeploymentRepository deploymentRepository,
@@ -67,7 +67,7 @@ public class DeploymentService {
             SpringDataTicketRepository ticketRepository,
             AreaRepositoryPort areaRepository,
             MemberRepositoryPort memberRepository,
-            DocxReleaseNotesGenerator docxGenerator
+            ReleaseNotesGeneratorPort releaseNotesGenerator
     ) {
         this.deploymentRepository = deploymentRepository;
         this.checklistRepository = checklistRepository;
@@ -77,7 +77,7 @@ public class DeploymentService {
         this.ticketRepository = ticketRepository;
         this.areaRepository = areaRepository;
         this.memberRepository = memberRepository;
-        this.docxGenerator = docxGenerator;
+        this.releaseNotesGenerator = releaseNotesGenerator;
     }
 
     @Transactional(readOnly = true)
@@ -195,7 +195,7 @@ public class DeploymentService {
                 ? "Equipo " + dep.getAreaCode()
                 : memberRepository.findById(dep.getOwnerId()).map(Member::getDisplayName).orElse("Responsable");
 
-        return docxGenerator.generate(new DocxReleaseNotesGenerator.ReleaseNotesData(
+        return releaseNotesGenerator.generate(new ReleaseNotesGeneratorPort.ReleaseNotesData(
                 dep.getAreaCode(),
                 dep.getVersion(),
                 dep.getEnvironment(),

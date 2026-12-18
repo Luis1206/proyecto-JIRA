@@ -3,7 +3,7 @@ package com.fms.portal.knowledge.infrastructure.adapter.in.web;
 import com.fms.portal.identity.domain.model.Member;
 import com.fms.portal.knowledge.application.service.KnowledgeService;
 import com.fms.portal.shared.domain.DomainException;
-import com.fms.portal.shared.infrastructure.files.LocalFileStorageAdapter;
+import com.fms.portal.shared.domain.port.out.FileStoragePort;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpHeaders;
@@ -25,9 +25,9 @@ import java.util.UUID;
 public class KnowledgeController {
 
     private final KnowledgeService knowledgeService;
-    private final LocalFileStorageAdapter fileStorage;
+    private final FileStoragePort fileStorage;
 
-    public KnowledgeController(KnowledgeService knowledgeService, LocalFileStorageAdapter fileStorage) {
+    public KnowledgeController(KnowledgeService knowledgeService, FileStoragePort fileStorage) {
         this.knowledgeService = knowledgeService;
         this.fileStorage = fileStorage;
     }

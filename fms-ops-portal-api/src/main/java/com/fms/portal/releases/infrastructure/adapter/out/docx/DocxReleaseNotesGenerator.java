@@ -1,5 +1,6 @@
 package com.fms.portal.releases.infrastructure.adapter.out.docx;
 
+import com.fms.portal.releases.domain.port.out.ReleaseNotesGeneratorPort;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFRun;
@@ -10,27 +11,9 @@ import java.io.IOException;
 import java.util.List;
 
 @Component
-public class DocxReleaseNotesGenerator {
+public class DocxReleaseNotesGenerator implements ReleaseNotesGeneratorPort {
 
-    public record ReleaseNotesData(
-            String areaCode,
-            String version,
-            String environment,
-            String plannedDate,
-            String ownerName,
-            String status,
-            String description,
-            String customNote,
-            List<String> csrs,
-            List<String> tickets,
-            List<String> uatItems,
-            boolean includeSummary,
-            boolean includeCsrs,
-            boolean includeTickets,
-            boolean includeUat,
-            boolean includeRollback
-    ) {}
-
+    @Override
     public byte[] generate(ReleaseNotesData data) {
         try (XWPFDocument doc = new XWPFDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             addTitle(doc, "LG CNS · BOGOTA FMS — Notas de la Version " + data.version());
