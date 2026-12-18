@@ -1,0 +1,66 @@
+{
+  "common": {
+    "loadingPortal": "Cargando FMS Ops Portal...",
+    "loadingView": "Cargando vista...",
+    "home": "Inicio",
+    "language": "Idioma",
+    "search": "Buscar...",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "close": "Cerrar",
+    "logout": "Cerrar sesión"
+  },
+  "nav": {
+    "overview": "Vista general",
+    "mySpace": "Mi espacio",
+    "tickets": "Tiquetes",
+    "ticketsInbox": "Tiquetes (Buzón general)",
+    "areas": "Áreas",
+    "areasMenuTitle": "Áreas operativas FMS",
+    "documents": "Documentos",
+    "announcements": "Anuncios",
+    "admin": "Administración",
+    "userAdmin": "Administración de usuarios",
+    "pendingTooltip": "Tienes {{count}} pendientes activos",
+    "areaTickets_one": "{{count}} tiquete",
+    "areaTickets_other": "{{count}} tiquetes",
+    "areaBlocked_one": "{{count}} bloqueado",
+    "areaBlocked_other": "{{count}} bloqueados",
+    "areaInProgress": "{{count}} en curso",
+    "areaStable": "Estable"
+  },
+  "commandPalette": {
+    "placeholder": "Buscar áreas, vistas o acciones...",
+    "empty": "Sin resultados para \"{{query}}\"",
+    "footerTitle": "Navegación rápida de LG CNS FMS",
+    "footerHint": "Presiona Enter para ir o ESC para cerrar",
+    "goTo": "Ir a {{target}}",
+    "open": "Abrir {{target}}",
+    "goToArea": "Ir a área {{area}}",
+    "catView": "Vista",
+    "catArea": "Área",
+    "catAdmin": "Admin"
+  },
+  "auth": {
+    "portalTitle": "LG CNS FMS · Portal Operativo",
+    "portalSubtitle": "Inicia sesión con tu cuenta local de equipo.",
+    "username": "Usuario",
+    "password": "Contraseña",
+    "signIn": "Iniciar sesión",
+    "signingIn": "Ingresando...",
+    "loginError": "Credenciales inválidas",
+    "changePasswordTitle": "Cambio obligatorio de contraseña",
+    "changePasswordSubtitle": "Por seguridad, actualiza tu contraseña temporal antes de continuar.",
+    "currentPassword": "Contraseña actual",
+    "newPassword": "Nueva contraseña (mínimo 10 caracteres)",
+    "updatePassword": "Actualizar contraseña",
+    "updatingPassword": "Actualizando...",
+    "changePasswordError": "No se pudo cambiar la contraseña"
+  },
+  "errors": {
+    "INVALID_CREDENTIALS": "Usuario o contraseña incorrectos.",
+    "ACCOUNT_DISABLED": "Tu cuenta está desactivada. Contacta al administrador.",
+    "LEADER_ONLY": "Únicamente el rol LEADER puede publicar, fijar o eliminar anuncios.",
+    "BLOCKED_REASON_REQUIRED": "Debes indicar el motivo del bloqueo."
+  }
+}

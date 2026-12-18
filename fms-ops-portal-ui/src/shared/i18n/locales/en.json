@@ -1,0 +1,66 @@
+{
+  "common": {
+    "loadingPortal": "Loading FMS Ops Portal...",
+    "loadingView": "Loading view...",
+    "home": "Home",
+    "language": "Language",
+    "search": "Search...",
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close",
+    "logout": "Sign out"
+  },
+  "nav": {
+    "overview": "Overview",
+    "mySpace": "My Space",
+    "tickets": "Tickets",
+    "ticketsInbox": "Tickets (General Inbox)",
+    "areas": "Areas",
+    "areasMenuTitle": "FMS Operational Areas",
+    "documents": "Documents",
+    "announcements": "Announcements",
+    "admin": "Administration",
+    "userAdmin": "User Management",
+    "pendingTooltip": "You have {{count}} active pending items",
+    "areaTickets_one": "{{count}} ticket",
+    "areaTickets_other": "{{count}} tickets",
+    "areaBlocked_one": "{{count}} blocked",
+    "areaBlocked_other": "{{count}} blocked",
+    "areaInProgress": "{{count}} in progress",
+    "areaStable": "Stable"
+  },
+  "commandPalette": {
+    "placeholder": "Search areas, views, or actions...",
+    "empty": "No results for \"{{query}}\"",
+    "footerTitle": "LG CNS FMS Quick Navigation",
+    "footerHint": "Press Enter to open or ESC to close",
+    "goTo": "Go to {{target}}",
+    "open": "Open {{target}}",
+    "goToArea": "Go to {{area}} area",
+    "catView": "View",
+    "catArea": "Area",
+    "catAdmin": "Admin"
+  },
+  "auth": {
+    "portalTitle": "LG CNS FMS · Operations Portal",
+    "portalSubtitle": "Sign in with your local team account.",
+    "username": "Username",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "loginError": "Invalid credentials",
+    "changePasswordTitle": "Password Change Required",
+    "changePasswordSubtitle": "For security, update your temporary password before continuing.",
+    "currentPassword": "Current password",
+    "newPassword": "New password (minimum 10 characters)",
+    "updatePassword": "Update password",
+    "updatingPassword": "Updating...",
+    "changePasswordError": "Could not update password"
+  },
+  "errors": {
+    "INVALID_CREDENTIALS": "Invalid username or password.",
+    "ACCOUNT_DISABLED": "Your account is disabled. Contact an administrator.",
+    "LEADER_ONLY": "Only the LEADER role can publish, pin, or delete announcements.",
+    "BLOCKED_REASON_REQUIRED": "You must provide a blocker reason."
+  }
+}

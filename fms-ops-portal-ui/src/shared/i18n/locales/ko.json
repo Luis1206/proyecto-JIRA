@@ -1,0 +1,66 @@
+{
+  "common": {
+    "loadingPortal": "FMS 운영 포털 불러오는 중...",
+    "loadingView": "화면 불러오는 중...",
+    "home": "홈",
+    "language": "언어",
+    "search": "검색...",
+    "cancel": "취소",
+    "save": "저장",
+    "close": "닫기",
+    "logout": "로그아웃"
+  },
+  "nav": {
+    "overview": "전체 현황",
+    "mySpace": "내 작업 공간",
+    "tickets": "티켓",
+    "ticketsInbox": "티켓 (전체 수신함)",
+    "areas": "영역",
+    "areasMenuTitle": "FMS 운영 영역",
+    "documents": "문서 및 매뉴얼",
+    "announcements": "팀 공지사항",
+    "admin": "관리",
+    "userAdmin": "사용자 관리",
+    "pendingTooltip": "활성 대기 항목 {{count}}건",
+    "areaTickets_one": "티켓 {{count}}건",
+    "areaTickets_other": "티켓 {{count}}건",
+    "areaBlocked_one": "차단 {{count}}건",
+    "areaBlocked_other": "차단 {{count}}건",
+    "areaInProgress": "진행 중 {{count}}건",
+    "areaStable": "정상"
+  },
+  "commandPalette": {
+    "placeholder": "영역, 화면 또는 작업 검색...",
+    "empty": "\"{{query}}\"에 대한 검색 결과가 없습니다",
+    "footerTitle": "LG CNS FMS 빠른 이동",
+    "footerHint": "Enter로 이동, ESC로 닫기",
+    "goTo": "{{target}}(으)로 이동",
+    "open": "{{target}} 열기",
+    "goToArea": "{{area}} 영역으로 이동",
+    "catView": "화면",
+    "catArea": "영역",
+    "catAdmin": "관리"
+  },
+  "auth": {
+    "portalTitle": "LG CNS FMS · 운영 포털",
+    "portalSubtitle": "로컬 팀 계정으로 로그인하세요.",
+    "username": "아이디",
+    "password": "비밀번호",
+    "signIn": "로그인",
+    "signingIn": "로그인 중...",
+    "loginError": "아이디 또는 비밀번호가 올바르지 않습니다",
+    "changePasswordTitle": "초기 비밀번호 변경 필수",
+    "changePasswordSubtitle": "보안을 위해 임시 비밀번호를 변경한 후 계속하세요.",
+    "currentPassword": "현재 비밀번호",
+    "newPassword": "새 비밀번호 (최소 10자)",
+    "updatePassword": "비밀번호 변경",
+    "updatingPassword": "변경 중...",
+    "changePasswordError": "비밀번호를 변경할 수 없습니다"
+  },
+  "errors": {
+    "INVALID_CREDENTIALS": "아이디 또는 비밀번호가 올바르지 않습니다.",
+    "ACCOUNT_DISABLED": "비활성화된 계정입니다. 관리자에게 문의하세요.",
+    "LEADER_ONLY": "LEADER 역할만 공지를 작성, 고정 또는 삭제할 수 있습니다.",
+    "BLOCKED_REASON_REQUIRED": "차단 사유를 입력해야 합니다."
+  }
+}

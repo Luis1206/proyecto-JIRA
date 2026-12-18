@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, Search, Users, LogOut } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../store/authStore';
-import { translations, type Lang } from '../../shared/i18n/translations';
+import type { AppLang } from '../../shared/i18n/config';
 import { getInitials } from '../../shared/lib/formatters';
 import { CommandPaletteModal } from '../../features/command-palette/ui/CommandPaletteModal';
 import type { Area } from '../../entities/member/model/types';
@@ -27,7 +28,7 @@ export function AppLayout() {
   const { member, lang, setLang, setMember } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
-  const t = translations[lang];
+  const { t } = useTranslation();
 
   const [areasOpen, setAreasOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
@@ -112,44 +113,48 @@ export function AppLayout() {
   // Breadcrumb calculation
   const breadcrumbs = useMemo(() => {
     const path = location.pathname;
-    if (path === '/') return [{ label: 'Inicio', to: '/' }, { label: t.overview }];
-    if (path === '/my-workspace') return [{ label: 'Inicio', to: '/' }, { label: t.mySpace }];
-    if (path === '/inbox') return [{ label: 'Inicio', to: '/' }, { label: `${t.tickets} (Buzón general)` }];
+    if (path === '/') return [{ label: t('common.home'), to: '/' }, { label: t('nav.overview') }];
+    if (path === '/my-workspace') return [{ label: t('common.home'), to: '/' }, { label: t('nav.mySpace') }];
+    if (path === '/inbox') return [{ label: t('common.home'), to: '/' }, { label: t('nav.ticketsInbox') }];
     if (path.startsWith('/areas/')) {
       return [
-        { label: 'Inicio', to: '/' },
-        { label: 'Áreas', to: '/' },
+        { label: t('common.home'), to: '/' },
+        { label: t('nav.areas'), to: '/' },
         { label: currentAreaCode ?? '' },
       ];
     }
-    if (path === '/documents') return [{ label: 'Inicio', to: '/' }, { label: t.documents }];
-    if (path === '/announcements') return [{ label: 'Inicio', to: '/' }, { label: t.announcements }];
+    if (path === '/documents') return [{ label: t('common.home'), to: '/' }, { label: t('nav.documents') }];
+    if (path === '/announcements') return [{ label: t('common.home'), to: '/' }, { label: t('nav.announcements') }];
     if (path === '/admin/users') {
-      return [{ label: 'Inicio', to: '/' }, { label: 'Administración' }, { label: t.userAdmin }];
+      return [{ label: t('common.home'), to: '/' }, { label: t('nav.admin') }, { label: t('nav.userAdmin') }];
     }
-    return [{ label: 'Inicio', to: '/' }];
+    return [{ label: t('common.home'), to: '/' }];
   }, [location.pathname, currentAreaCode, t]);
 
   // Command palette items
   const commandItems = useMemo(() => {
     const base = [
-      { label: `Ir a ${t.overview}`, category: 'Vista', to: '/' },
-      { label: `Abrir ${t.mySpace}`, category: 'Vista', to: '/my-workspace' },
-      { label: `Abrir ${t.tickets} (Buzón general CSV)`, category: 'Vista', to: '/inbox' },
-      { label: `Abrir ${t.documents}`, category: 'Vista', to: '/documents' },
-      { label: `Abrir ${t.announcements}`, category: 'Vista', to: '/announcements' },
+      { label: t('commandPalette.goTo', { target: t('nav.overview') }), category: t('commandPalette.catView'), to: '/' },
+      { label: t('commandPalette.open', { target: t('nav.mySpace') }), category: t('commandPalette.catView'), to: '/my-workspace' },
+      { label: t('commandPalette.open', { target: t('nav.ticketsInbox') }), category: t('commandPalette.catView'), to: '/inbox' },
+      { label: t('commandPalette.open', { target: t('nav.documents') }), category: t('commandPalette.catView'), to: '/documents' },
+      { label: t('commandPalette.open', { target: t('nav.announcements') }), category: t('commandPalette.catView'), to: '/announcements' },
     ];
     const areaCmds = areasData.map((a) => {
       const st = areaStatsMap.get(a.code);
       const hint = st?.blockedCount
-        ? ` (${st.blockedCount} bloqueado${st.blockedCount > 1 ? 's' : ''})`
+        ? ` (${t('nav.areaBlocked', { count: st.blockedCount })})`
         : st?.ticketsTotal
-          ? ` (${st.ticketsTotal} activos)`
+          ? ` (${t('nav.areaTickets', { count: st.ticketsTotal })})`
           : '';
-      return { label: `Ir a área ${a.code}${hint}`, category: 'Área', to: `/areas/${a.code}` };
+      return {
+        label: `${t('commandPalette.goToArea', { area: a.code })}${hint}`,
+        category: t('commandPalette.catArea'),
+        to: `/areas/${a.code}`,
+      };
     });
     const adminCmds = canManageUsers
-      ? [{ label: `Abrir ${t.userAdmin}`, category: 'Admin', to: '/admin/users' }]
+      ? [{ label: t('commandPalette.open', { target: t('nav.userAdmin') }), category: t('commandPalette.catAdmin'), to: '/admin/users' }]
       : [];
     const all = [...areaCmds, ...base, ...adminCmds];
     const q = cmdQuery.trim().toLowerCase();
@@ -181,21 +186,21 @@ export function AppLayout() {
 
             <nav className="hidden md:flex items-center gap-1 lg:gap-1.5 text-[13px] whitespace-nowrap">
               <NavLink to="/" end className={navLinkClass}>
-                {t.overview}
+                {t('nav.overview')}
               </NavLink>
 
               <NavLink to="/my-workspace" className={navLinkClass}>
-                <span>{t.mySpace}</span>
+                <span>{t('nav.mySpace')}</span>
                 {myItems.length > 0 && (
                   <span
                     className="w-2 h-2 rounded-full bg-amber-500"
-                    title={`Tienes ${myItems.length} pendientes activos`}
+                    title={t('nav.pendingTooltip', { count: myItems.length })}
                   />
                 )}
               </NavLink>
 
               <NavLink to="/inbox" className={navLinkClass}>
-                {t.tickets}
+                {t('nav.tickets')}
               </NavLink>
 
               {/* Dropdown: Áreas ▾ */}
@@ -212,14 +217,14 @@ export function AppLayout() {
                       : 'text-[#5F6C68] hover:text-[#1A2421] hover:bg-[#F7F8F7] font-medium'
                   }`}
                 >
-                  <span>{currentAreaCode ? `Áreas · ${currentAreaCode}` : 'Áreas'}</span>
+                  <span>{currentAreaCode ? `${t('nav.areas')} · ${currentAreaCode}` : t('nav.areas')}</span>
                   <ChevronDown className="w-3.5 h-3.5 opacity-75" />
                 </button>
 
                 {areasOpen && (
                   <div className="absolute left-0 top-full mt-2 w-72 bg-white border border-[#E2E6E4] rounded-xl shadow-xl p-2 z-40">
                     <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#5F6C68]">
-                      Áreas operativas FMS
+                      {t('nav.areasMenuTitle')}
                     </div>
                     <div className="space-y-0.5 mt-0.5">
                       {areasData.map((area) => {
@@ -228,13 +233,13 @@ export function AppLayout() {
                         const blocked = st?.blockedCount ?? 0;
                         const active = currentAreaCode === area.code;
 
-                        let badgeText = 'Estable';
+                        let badgeText = t('nav.areaStable');
                         let badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
                         if (blocked > 0) {
-                          badgeText = `${blocked} bloqueado${blocked > 1 ? 's' : ''}`;
+                          badgeText = t('nav.areaBlocked', { count: blocked });
                           badgeClass = 'bg-red-50 text-red-700 border-red-200';
                         } else if ((st?.inProgressCount ?? 0) > 0) {
-                          badgeText = `${st?.inProgressCount} en curso`;
+                          badgeText = t('nav.areaInProgress', { count: st?.inProgressCount ?? 0 });
                           badgeClass = 'bg-sky-50 text-sky-700 border-sky-200';
                         }
 
@@ -253,7 +258,7 @@ export function AppLayout() {
                             <div>
                               <div className="font-bold text-xs text-[#1A2421]">{area.code}</div>
                               <div className="text-[11px] text-[#5F6C68]">
-                                {ticketsCount} tiquete{ticketsCount === 1 ? '' : 's'}
+                                {t('nav.areaTickets', { count: ticketsCount })}
                               </div>
                             </div>
                             <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${badgeClass}`}>
@@ -268,11 +273,11 @@ export function AppLayout() {
               </div>
 
               <NavLink to="/documents" className={navLinkClass}>
-                {t.documents}
+                {t('nav.documents')}
               </NavLink>
 
               <NavLink to="/announcements" className={navLinkClass}>
-                <span>{t.announcements}</span>
+                <span>{t('nav.announcements')}</span>
                 {unreadAnnouncements > 0 && (
                   <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-[#C8102E] text-white leading-tight">
                     {unreadAnnouncements}
@@ -295,7 +300,7 @@ export function AppLayout() {
               className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#E2E6E4] bg-[#F7F8F7] hover:bg-white hover:border-[#0F4C3A]/50 text-xs text-[#5F6C68] transition"
             >
               <Search className="w-3.5 h-3.5 text-[#5F6C68]" />
-              <span className="hidden sm:inline">Buscar...</span>
+              <span className="hidden sm:inline">{t('common.search')}</span>
               <kbd className="hidden lg:inline-block px-1.5 py-0.2 rounded bg-white border border-[#E2E6E4] text-[10px] font-mono font-semibold text-[#5F6C68]">
                 Ctrl+K
               </kbd>
@@ -339,10 +344,10 @@ export function AppLayout() {
                     {/* Selector de idioma integrado */}
                     <div className="px-3 py-2 border-b border-[#EEF1EF] mb-1.5">
                       <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5F6C68] mb-1.5">
-                        Idioma
+                        {t('common.language')}
                       </span>
                       <div className="grid grid-cols-3 gap-1">
-                        {(['ES', 'KO', 'EN'] as Lang[]).map((code) => (
+                        {(['ES', 'KO', 'EN'] as AppLang[]).map((code) => (
                           <button
                             key={code}
                             type="button"
@@ -369,7 +374,7 @@ export function AppLayout() {
                         className="w-full px-3 py-2 rounded-lg hover:bg-[#EAF3F0]/60 text-[#1A2421] font-medium flex items-center gap-2 text-left transition"
                       >
                         <Users className="w-4 h-4 text-[#0F4C3A]" />
-                        <span>{t.userAdmin}</span>
+                        <span>{t('nav.userAdmin')}</span>
                       </button>
                     )}
 
@@ -379,7 +384,7 @@ export function AppLayout() {
                       className="w-full px-3 py-2 rounded-lg hover:bg-red-50 text-red-700 font-medium flex items-center gap-2 text-left transition mt-0.5"
                     >
                       <LogOut className="w-4 h-4" />
-                      <span>{t.logout}</span>
+                      <span>{t('common.logout')}</span>
                     </button>
                   </div>
                 )}
@@ -415,7 +420,7 @@ export function AppLayout() {
           })}
         </div>
         <span className="hidden sm:inline text-[11px] text-[#5F6C68]">
-          Idioma: <strong className="text-[#0F4C3A]">{lang === 'KO' ? '한국어' : lang}</strong>
+          {t('common.language')}: <strong className="text-[#0F4C3A]">{lang === 'KO' ? '한국어' : lang}</strong>
         </span>
       </div>
 
