@@ -3,6 +3,13 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search, ArrowRight, Flag, CheckCircle2, MessageSquare, Clock, Layers } from 'lucide-react';
 import { apiClient } from '../shared/api/client';
+import { Toast } from '../shared/ui/Toast';
+import {
+  WORKFLOW_LABELS,
+  PRIORITY_LABELS,
+  getPriorityBadge,
+  getStatusBadge,
+} from '../entities/ticket/model/constants';
 import { useAuthStore } from '../app/store/authStore';
 
 interface MyWorkspaceItem {
@@ -81,15 +88,6 @@ const LIFECYCLE_STEPS = [
   { key: 'deploy', short: '5. Despliegue', title: 'Despliegue & Notas', sub: 'Word (.docx)' },
 ];
 
-const WORKFLOW_LABELS: Record<string, string> = {
-  TO_DO: 'Por hacer',
-  IN_ANALYSIS: 'En análisis',
-  IN_PROGRESS: 'En progreso',
-  IN_QA: 'En revisión / QA',
-  BLOCKED: 'Bloqueado',
-  RESOLVED: 'Resuelto',
-};
-
 const NEXT_STATE_MAP: Record<string, string> = {
   TO_DO: 'IN_ANALYSIS',
   IN_ANALYSIS: 'IN_PROGRESS',
@@ -97,42 +95,6 @@ const NEXT_STATE_MAP: Record<string, string> = {
   IN_QA: 'RESOLVED',
   BLOCKED: 'IN_PROGRESS',
 };
-
-const PRIORITY_LABELS: Record<string, string> = {
-  CRITICAL: 'Crítica',
-  HIGH: 'Alta',
-  MEDIUM: 'Media',
-  LOW: 'Baja',
-};
-
-function getPriorityBadge(priority: string) {
-  switch (priority) {
-    case 'CRITICAL':
-      return 'bg-red-50 text-red-700 border-red-200';
-    case 'HIGH':
-      return 'bg-orange-50 text-orange-700 border-orange-200';
-    case 'MEDIUM':
-      return 'bg-sky-50 text-sky-700 border-sky-200';
-    default:
-      return 'bg-slate-100 text-slate-600 border-slate-200';
-  }
-}
-
-function getStatusBadge(state: string) {
-  switch (state) {
-    case 'BLOCKED':
-      return 'bg-red-50 text-red-700 border-red-200';
-    case 'IN_PROGRESS':
-      return 'bg-blue-50 text-blue-700 border-blue-200';
-    case 'IN_QA':
-    case 'IN_ANALYSIS':
-      return 'bg-amber-50 text-amber-800 border-amber-200';
-    case 'RESOLVED':
-      return 'bg-[#EAF3F0] text-[#0F4C3A] border-[#0F4C3A]/25';
-    default:
-      return 'bg-slate-100 text-slate-700 border-slate-200';
-  }
-}
 
 export function MyWorkspacePage() {
   const { member } = useAuthStore();
@@ -878,13 +840,7 @@ export function MyWorkspacePage() {
         </div>
       )}
 
-      {/* Toast */}
-      {toastMsg && (
-        <div className="fixed bottom-4 right-4 bg-[#1A2421] text-white text-xs px-4 py-2.5 rounded-lg shadow-lg z-50 flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          <span>{toastMsg}</span>
-        </div>
-      )}
+      <Toast message={toastMsg} />
     </div>
   );
 }

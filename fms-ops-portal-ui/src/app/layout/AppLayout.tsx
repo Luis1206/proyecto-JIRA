@@ -5,6 +5,7 @@ import { ChevronDown, Search, Users, LogOut } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../store/authStore';
 import { translations, type Lang } from '../../shared/i18n/translations';
+import { getInitials } from '../../shared/lib/formatters';
 import type { Area } from '../../entities/member/model/types';
 
 interface OverviewAreaSummary {
@@ -19,16 +20,6 @@ interface OverviewAreaSummary {
 interface OverviewPayload {
   areas: OverviewAreaSummary[];
   unreadAnnouncementsCount?: number;
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .map((p) => p[0])
-    .join('')
-    .substring(0, 2)
-    .toUpperCase();
 }
 
 export function AppLayout() {
