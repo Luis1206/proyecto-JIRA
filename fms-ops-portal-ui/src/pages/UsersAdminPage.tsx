@@ -1,9 +1,10 @@
 import { useState, useMemo, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search, Plus, Copy, RefreshCw, KeyRound, ShieldCheck, X } from 'lucide-react';
+import { Search, Plus, KeyRound, ShieldCheck, X } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../shared/api/client';
 import { getInitials, createRandomPassword } from '../shared/lib/formatters';
 import { Toast } from '../shared/ui/Toast';
+import { NewUserModal } from '../features/user-management/ui/NewUserModal';
 import { useAuthStore } from '../app/store/authStore';
 import type { Area, Member, Role } from '../entities/member/model/types';
 
@@ -464,177 +465,29 @@ export function UsersAdminPage() {
         </div>
       </section>
 
-      {/* ================================================================= */}
-      {/* MODAL: + NUEVO USUARIO (con protección contra autocompletado)      */}
-      {/* ================================================================= */}
-      {showNewModal && (
-        <div
-          className="fixed inset-0 bg-black/45 backdrop-blur-[1px] z-50 flex items-center justify-center p-4"
-          onClick={() => setShowNewModal(false)}
-        >
-          <div
-            className="bg-white rounded-2xl border border-[#E2E6E4] shadow-2xl w-full max-w-md overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 border-b border-[#EEF1EF] bg-[#F7F8F7] flex items-center justify-between">
-              <div>
-                <h2 className="text-base font-bold text-[#1A2421]">Nuevo usuario</h2>
-                <p className="text-[11px] text-[#5F6C68]">
-                  Crea un miembro con contraseña temporal inicial.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowNewModal(false)}
-                className="p-1.5 rounded-lg text-[#5F6C68] hover:text-[#1A2421] hover:bg-gray-200/70 transition"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateSubmit} autoComplete="off" className="p-6 space-y-4 text-xs">
-              {modalError && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700">
-                  {modalError}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-[#1A2421] mb-1">Usuario *</label>
-                  <input
-                    required
-                    type="text"
-                    name="fms-new-user"
-                    autoComplete="off"
-                    value={newUsername}
-                    onChange={(e) => setNewUsername(e.target.value)}
-                    placeholder="ej. luis.munoz"
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6E4] font-mono focus:outline-none focus:border-[#0F4C3A]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-[#1A2421] mb-1">Rol</label>
-                  <select
-                    value={newRole}
-                    onChange={(e) => setNewRole(e.target.value as Role)}
-                    className="w-full px-2.5 py-2 rounded-lg border border-[#E2E6E4] bg-white font-semibold focus:outline-none focus:border-[#0F4C3A]"
-                  >
-                    <option value="MEMBER">MEMBER</option>
-                    <option value="LEADER">LEADER</option>
-                    {!isLeader && <option value="ADMIN">ADMIN</option>}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-[#1A2421] mb-1">Nombre completo *</label>
-                <input
-                  required
-                  type="text"
-                  name="fms-new-fullname"
-                  autoComplete="off"
-                  value={newDisplayName}
-                  onChange={(e) => setNewDisplayName(e.target.value)}
-                  placeholder="Ej. Luis Muñoz"
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6E4] focus:outline-none focus:border-[#0F4C3A]"
-                />
-              </div>
-
-              {/* Selector multi-área mediante chips */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block font-semibold text-[#1A2421]">Áreas asignadas *</label>
-                  {!isLeader && areas.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setNewAreaCodes((prev) => toggleAllAreas(prev))}
-                      className="text-[11px] font-semibold text-[#0F4C3A] hover:underline"
-                    >
-                      {newAreaCodes.length === areas.length ? 'Dejar solo una' : 'Seleccionar todas'}
-                    </button>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {areas.map((a) => {
-                    const effectiveAreas = isLeader ? [current?.areaCode ?? 'FTS'] : newAreaCodes;
-                    const selected = effectiveAreas.includes(a.code);
-                    return (
-                      <button
-                        key={a.code}
-                        type="button"
-                        disabled={isLeader}
-                        onClick={() => setNewAreaCodes((prev) => toggleAreaSelection(prev, a.code))}
-                        className={`px-3 py-1 rounded-full border text-xs font-semibold transition disabled:opacity-60 ${
-                          selected
-                            ? 'bg-[#0F4C3A] text-white border-[#0F4C3A]'
-                            : 'bg-[#F7F8F7] text-[#5F6C68] border-[#E2E6E4] hover:border-[#0F4C3A]/40'
-                        }`}
-                      >
-                        {selected ? '✓ ' : ''}
-                        {a.code}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Contraseña temporal segura */}
-              <div className="p-3.5 rounded-xl bg-[#F7F8F7] border border-[#E2E6E4] space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="font-semibold text-[#1A2421]">Contraseña temporal inicial</label>
-                  <button
-                    type="button"
-                    onClick={() => setNewPassword(createRandomPassword())}
-                    className="text-[11px] font-semibold text-[#0F4C3A] hover:underline inline-flex items-center gap-1"
-                  >
-                    <RefreshCw className="w-3 h-3" /> Generar otra
-                  </button>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    name="fms-temp-pwd"
-                    autoComplete="new-password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    minLength={10}
-                    required
-                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#E2E6E4] bg-white font-mono font-bold text-[#1A2421] text-xs select-all focus:outline-none focus:border-[#0F4C3A]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => copyToClipboard(newPassword, 'Contraseña temporal copiada')}
-                    className="px-3 py-1.5 rounded-lg bg-white border border-[#E2E6E4] hover:bg-gray-50 font-semibold text-[#1A2421] transition inline-flex items-center gap-1"
-                  >
-                    <Copy className="w-3 h-3" /> Copiar
-                  </button>
-                </div>
-                <p className="text-[11px] text-[#5F6C68]">
-                  El sistema exigirá cambiar esta clave en el primer inicio de sesión.
-                </p>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#EEF1EF]">
-                <button
-                  type="button"
-                  onClick={() => setShowNewModal(false)}
-                  className="px-4 py-2 rounded-lg border border-[#E2E6E4] bg-white hover:bg-gray-50 font-medium text-[#1A2421]"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending}
-                  className="px-4 py-2 rounded-lg bg-[#0F4C3A] hover:bg-[#0A3629] disabled:opacity-50 text-white font-semibold shadow-2xs"
-                >
-                  {createMutation.isPending ? 'Creando...' : 'Crear usuario'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <NewUserModal
+        open={showNewModal}
+        isLeader={isLeader}
+        leaderAreaCode={current?.areaCode}
+        areas={areas}
+        username={newUsername}
+        displayName={newDisplayName}
+        role={newRole}
+        selectedAreaCodes={newAreaCodes}
+        password={newPassword}
+        error={modalError}
+        isPending={createMutation.isPending}
+        onUsernameChange={setNewUsername}
+        onDisplayNameChange={setNewDisplayName}
+        onRoleChange={setNewRole}
+        onToggleArea={(code) => setNewAreaCodes((prev) => toggleAreaSelection(prev, code))}
+        onToggleAllAreas={() => setNewAreaCodes((prev) => toggleAllAreas(prev))}
+        onPasswordChange={setNewPassword}
+        onRegeneratePassword={() => setNewPassword(createRandomPassword())}
+        onCopyPassword={() => copyToClipboard(newPassword, 'Contraseña temporal copiada')}
+        onSubmit={handleCreateSubmit}
+        onClose={() => setShowNewModal(false)}
+      />
 
       {/* ================================================================= */}
       {/* DRAWER LATERAL: PERFIL, ROLES Y SEGURIDAD                         */}
