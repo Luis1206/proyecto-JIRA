@@ -1,10 +1,9 @@
 package com.fms.portal.releases.application.service;
 
 import com.fms.portal.identity.domain.model.Member;
+import com.fms.portal.identity.domain.port.in.MemberDirectoryPort;
 import com.fms.portal.identity.domain.port.out.AreaRepositoryPort;
-import com.fms.portal.identity.domain.port.out.MemberRepositoryPort;
 import com.fms.portal.releases.domain.model.ReleaseReadinessEvaluator;
-import com.fms.portal.releases.domain.port.out.ReleaseNotesGeneratorPort;
 import com.fms.portal.releases.infrastructure.adapter.out.persistence.*;
 import com.fms.portal.shared.domain.AreaCode;
 import com.fms.portal.shared.domain.DomainException;
@@ -38,23 +37,13 @@ public class DeploymentService {
             List<ChecklistItemView> checklist
     ) {}
 
-    public record ReleaseNotesOptions(
-            boolean includeSummary,
-            boolean includeCsrs,
-            boolean includeTickets,
-            boolean includeUat,
-            boolean includeRollback,
-            String customNote
-    ) {}
-
     private final SpringDataDeploymentRepository deploymentRepository;
     private final SpringDataDeploymentChecklistRepository checklistRepository;
     private final SpringDataCsrRepository csrRepository;
     private final SpringDataWorkRequestRepository workRequestRepository;
     private final TicketQueryPort ticketQueryPort;
     private final AreaRepositoryPort areaRepository;
-    private final MemberRepositoryPort memberRepository;
-    private final ReleaseNotesGeneratorPort releaseNotesGenerator;
+    private final MemberDirectoryPort memberDirectory;
 
     public DeploymentService(
             SpringDataDeploymentRepository deploymentRepository,
@@ -63,8 +52,7 @@ public class DeploymentService {
             SpringDataWorkRequestRepository workRequestRepository,
             TicketQueryPort ticketQueryPort,
             AreaRepositoryPort areaRepository,
-            MemberRepositoryPort memberRepository,
-            ReleaseNotesGeneratorPort releaseNotesGenerator
+            MemberDirectoryPort memberDirectory
     ) {
         this.deploymentRepository = deploymentRepository;
         this.checklistRepository = checklistRepository;
@@ -72,8 +60,7 @@ public class DeploymentService {
         this.workRequestRepository = workRequestRepository;
         this.ticketQueryPort = ticketQueryPort;
         this.areaRepository = areaRepository;
-        this.memberRepository = memberRepository;
-        this.releaseNotesGenerator = releaseNotesGenerator;
+        this.memberDirectory = memberDirectory;
     }
 
     @Transactional(readOnly = true)
@@ -161,56 +148,6 @@ public class DeploymentService {
         }
     }
 
-    @Transactional(readOnly = true)
-    public byte[] generateReleaseNotesDocx(UUID deploymentId, ReleaseNotesOptions options) {
-        DeploymentJpaEntity dep = deploymentRepository.findById(deploymentId)
-                .orElseThrow(() -> DomainException.notFound("DEPLOYMENT_NOT_FOUND", "Despliegue no encontrado."));
-
-        List<UUID> csrIds = deploymentRepository.findLinkedCsrIds(dep.getId());
-        List<String> csrLines = new ArrayList<>();
-        List<String> ticketLines = new ArrayList<>();
-        List<String> uatLines = new ArrayList<>();
-
-        for (UUID csrId : csrIds) {
-            csrRepository.findById(csrId).ifPresent(csr -> {
-                csrLines.add(csr.getCsrNumber() + " — " + csr.getTitle());
-                for (UUID tid : csrRepository.findLinkedTicketIds(csrId)) {
-                    ticketQueryPort.findTicketById(tid).ifPresent(t ->
-                            ticketLines.add(t.ticketNumber() + " · " + t.subject() + " (" + csr.getCsrNumber() + ")")
-                    );
-                }
-                for (UUID wid : csrRepository.findLinkedWorkRequestIds(csrId)) {
-                    workRequestRepository.findById(wid).ifPresent(w ->
-                            uatLines.add(w.getCode() + " [" + w.getSection() + "] — " + w.getTitle() + " (" + w.getStatus() + ")")
-                    );
-                }
-            });
-        }
-
-        String ownerName = dep.getOwnerId() == null
-                ? "Equipo " + dep.getAreaCode()
-                : memberRepository.findById(dep.getOwnerId()).map(Member::getDisplayName).orElse("Responsable");
-
-        return releaseNotesGenerator.generate(new ReleaseNotesGeneratorPort.ReleaseNotesData(
-                dep.getAreaCode(),
-                dep.getVersion(),
-                dep.getEnvironment(),
-                dep.getPlannedDate().toString(),
-                ownerName,
-                dep.getStatus(),
-                dep.getDescription(),
-                options.customNote(),
-                csrLines,
-                ticketLines,
-                uatLines,
-                options.includeSummary(),
-                options.includeCsrs(),
-                options.includeTickets(),
-                options.includeUat(),
-                options.includeRollback()
-        ));
-    }
-
     private DeploymentJpaEntity recalculateAndSave(DeploymentJpaEntity dep) {
         List<UUID> csrIds = deploymentRepository.findLinkedCsrIds(dep.getId());
         List<TicketWorkflowState> ticketStates = new ArrayList<>();
@@ -242,9 +179,7 @@ public class DeploymentService {
     }
 
     private DeploymentView toView(DeploymentJpaEntity d) {
-        String ownerName = d.getOwnerId() == null
-                ? null
-                : memberRepository.findById(d.getOwnerId()).map(Member::getDisplayName).orElse(null);
+        String ownerName = memberDirectory.findDisplayNameById(d.getOwnerId(), null);
         List<ChecklistItemView> checklist = checklistRepository.findByDeploymentIdOrderByPhaseDescLabelAsc(d.getId())
                 .stream()
                 .map(c -> new ChecklistItemView(c.getId(), c.getPhase(), c.getLabel(), c.isChecked()))

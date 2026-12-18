@@ -2,6 +2,7 @@ package com.fms.portal.releases.infrastructure.adapter.in.web;
 
 import com.fms.portal.identity.domain.model.Member;
 import com.fms.portal.releases.application.service.DeploymentService;
+import com.fms.portal.releases.application.service.ReleaseNotesExportService;
 import com.fms.portal.shared.domain.AreaCode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -26,9 +27,14 @@ public class DeploymentController {
     );
 
     private final DeploymentService deploymentService;
+    private final ReleaseNotesExportService releaseNotesExportService;
 
-    public DeploymentController(DeploymentService deploymentService) {
+    public DeploymentController(
+            DeploymentService deploymentService,
+            ReleaseNotesExportService releaseNotesExportService
+    ) {
         this.deploymentService = deploymentService;
+        this.releaseNotesExportService = releaseNotesExportService;
     }
 
     public record CreateDeploymentRequest(
@@ -79,12 +85,12 @@ public class DeploymentController {
     @PostMapping("/deployments/{deploymentId}/release-notes/docx")
     public ResponseEntity<byte[]> downloadReleaseNotes(
             @PathVariable UUID deploymentId,
-            @RequestBody(required = false) DeploymentService.ReleaseNotesOptions options
+            @RequestBody(required = false) ReleaseNotesExportService.ReleaseNotesOptions options
     ) {
-        DeploymentService.ReleaseNotesOptions effective = options != null
+        ReleaseNotesExportService.ReleaseNotesOptions effective = options != null
                 ? options
-                : new DeploymentService.ReleaseNotesOptions(true, true, true, true, true, "");
-        byte[] bytes = deploymentService.generateReleaseNotesDocx(deploymentId, effective);
+                : new ReleaseNotesExportService.ReleaseNotesOptions(true, true, true, true, true, "");
+        byte[] bytes = releaseNotesExportService.generateReleaseNotesDocx(deploymentId, effective);
         return ResponseEntity.ok()
                 .contentType(DOCX_MEDIA_TYPE)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ReleaseNotes_" + deploymentId + ".docx\"")
