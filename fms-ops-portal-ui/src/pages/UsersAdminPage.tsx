@@ -2,6 +2,8 @@ import { useState, useMemo, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search, Plus, Copy, RefreshCw, KeyRound, ShieldCheck, X } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../shared/api/client';
+import { getInitials, createRandomPassword } from '../shared/lib/formatters';
+import { Toast } from '../shared/ui/Toast';
 import { useAuthStore } from '../app/store/authStore';
 import type { Area, Member, Role } from '../entities/member/model/types';
 
@@ -17,29 +19,10 @@ function getMemberStatus(m: Member): DerivedStatus {
   return 'Activo';
 }
 
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .map((p) => p[0])
-    .join('')
-    .substring(0, 2)
-    .toUpperCase();
-}
-
 function getRoleBadgeClass(role: Role): string {
   if (role === 'ADMIN') return 'bg-purple-50 text-purple-800 border-purple-200';
   if (role === 'LEADER') return 'bg-[#EAF3F0] text-[#0F4C3A] border-[#0F4C3A]/25';
   return 'bg-slate-100 text-slate-700 border-slate-200';
-}
-
-function createRandomPassword(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-  let p1 = '';
-  let p2 = '';
-  for (let i = 0; i < 4; i++) p1 += chars[Math.floor(Math.random() * chars.length)];
-  for (let i = 0; i < 4; i++) p2 += chars[Math.floor(Math.random() * chars.length)];
-  return `Fms-${p1}-${p2}`;
 }
 
 export function UsersAdminPage() {
@@ -861,13 +844,7 @@ export function UsersAdminPage() {
         </>
       )}
 
-      {/* Toast */}
-      {toastMsg && (
-        <div className="fixed bottom-4 right-4 bg-[#1A2421] text-white text-xs px-4 py-2.5 rounded-lg shadow-lg z-50 flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          <span>{toastMsg}</span>
-        </div>
-      )}
+      <Toast message={toastMsg} />
     </div>
   );
 }
