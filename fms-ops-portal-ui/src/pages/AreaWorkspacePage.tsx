@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { apiClient, extractErrorMessage } from '../shared/api/client';
 import { AreaTicketsPage } from './AreaTicketsPage';
 import { DeploymentsTab } from './DeploymentsTab';
@@ -31,6 +32,7 @@ interface WorkRequestItem {
 
 export function AreaWorkspacePage() {
   const { areaCode = 'FTS' } = useParams();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<AreaTab>('tickets');
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +101,7 @@ export function AreaWorkspacePage() {
       setError(null);
       queryClient.invalidateQueries({ queryKey: ['area-csrs', areaCode] });
     },
-    onError: (err) => setError(extractErrorMessage(err, 'No se pudo guardar el CSR')),
+    onError: (err) => setError(extractErrorMessage(err, t('areaWorkspace.errSaveCsr'))),
   });
 
   const createReqMutation = useMutation({
@@ -116,7 +118,7 @@ export function AreaWorkspacePage() {
       setError(null);
       queryClient.invalidateQueries({ queryKey: ['area-requests', areaCode, activeSection] });
     },
-    onError: (err) => setError(extractErrorMessage(err, 'No se pudo crear la solicitud')),
+    onError: (err) => setError(extractErrorMessage(err, t('areaWorkspace.errCreateReq'))),
   });
 
   const updateReqStatusMutation = useMutation({
@@ -151,18 +153,18 @@ export function AreaWorkspacePage() {
     <div className="space-y-4">
       <div>
         <Link to="/" className="text-xs text-[#5F6C68] hover:text-[#0F4C3A]">
-          ← Vista general
+          {t('areaWorkspace.backToOverview')}
         </Link>
         <h1 className="text-2xl font-bold text-[#1A2421]">{areaCode}</h1>
       </div>
 
       {/* Subpestañas Nivel 2 fieles a los mockups */}
       <div className="border-b border-[#E2E6E3] flex items-center gap-6 text-xs sm:text-[13px] overflow-x-auto">
-        <button onClick={() => setTab('tickets')} className={tabClass('tickets')}>Tiquetes</button>
+        <button onClick={() => setTab('tickets')} className={tabClass('tickets')}>{t('areaWorkspace.tabTickets')}</button>
         <button onClick={() => setTab('etc')} className={tabClass('etc')}>ETC</button>
         <button onClick={() => setTab('uat')} className={tabClass('uat')}>UAT</button>
         <button onClick={() => setTab('csr')} className={tabClass('csr')}>CSR</button>
-        <button onClick={() => setTab('deployments')} className={tabClass('deployments')}>Despliegues</button>
+        <button onClick={() => setTab('deployments')} className={tabClass('deployments')}>{t('areaWorkspace.tabDeployments')}</button>
       </div>
 
       {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">{error}</div>}
@@ -172,8 +174,12 @@ export function AreaWorkspacePage() {
       {(tab === 'uat' || tab === 'etc') && (
         <section className="bg-white border border-[#E2E6E3] rounded-xl p-5 space-y-4 text-xs">
           <div>
-            <h2 className="text-base font-bold text-[#1A2421]">Solicitudes {activeSection} · {areaCode}</h2>
-            <p className="text-[#5F6C68]">Registra y aprueba validaciones {activeSection} que alimentan el semáforo de Despliegues.</p>
+            <h2 className="text-base font-bold text-[#1A2421]">
+              {t('areaWorkspace.requestsTitle', { section: activeSection, area: areaCode })}
+            </h2>
+            <p className="text-[#5F6C68]">
+              {t('areaWorkspace.requestsSubtitle', { section: activeSection })}
+            </p>
           </div>
 
           <form onSubmit={onCreateReq} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
@@ -181,17 +187,17 @@ export function AreaWorkspacePage() {
               required
               value={reqTitle}
               onChange={(e) => setReqTitle(e.target.value)}
-              placeholder={`Título de solicitud ${activeSection} *`}
+              placeholder={t('areaWorkspace.reqTitlePlaceholder', { section: activeSection })}
               className="sm:col-span-2 px-3 py-2 rounded-lg border border-[#E2E6E3]"
             />
             <input
               value={reqNotes}
               onChange={(e) => setReqNotes(e.target.value)}
-              placeholder="Notas / ambiente (opcional)"
+              placeholder={t('areaWorkspace.reqNotesPlaceholder')}
               className="px-3 py-2 rounded-lg border border-[#E2E6E3]"
             />
             <button type="submit" className="px-4 py-2 rounded-lg bg-[#0F4C3A] hover:bg-[#0A382B] text-white font-semibold">
-              + Registrar {activeSection}
+              {t('areaWorkspace.registerReq', { section: activeSection })}
             </button>
           </form>
 
@@ -199,10 +205,10 @@ export function AreaWorkspacePage() {
             <table className="w-full text-left">
               <thead>
                 <tr className="text-[#5F6C68] border-b border-[#E2E6E3]">
-                  <th className="py-2 px-3">Código</th>
-                  <th className="py-2 px-3">Título</th>
-                  <th className="py-2 px-3">Notas</th>
-                  <th className="py-2 px-3">Estado</th>
+                  <th className="py-2 px-3">{t('areaWorkspace.colCode')}</th>
+                  <th className="py-2 px-3">{t('areaWorkspace.colTitle')}</th>
+                  <th className="py-2 px-3">{t('areaWorkspace.colNotes')}</th>
+                  <th className="py-2 px-3">{t('areaWorkspace.colStatus')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EEF1EF]">
@@ -217,10 +223,10 @@ export function AreaWorkspacePage() {
                         onChange={(e) => updateReqStatusMutation.mutate({ id: r.id, status: e.target.value })}
                         className="px-2 py-1 rounded border border-[#E2E6E3] bg-white font-semibold"
                       >
-                        <option value="PENDING">Pendiente</option>
-                        <option value="IN_PROGRESS">En validación</option>
-                        <option value="APPROVED">Aprobado</option>
-                        <option value="REJECTED">Rechazado</option>
+                        <option value="PENDING">{t('areaWorkspace.statusPending')}</option>
+                        <option value="IN_PROGRESS">{t('areaWorkspace.statusInProgress')}</option>
+                        <option value="APPROVED">{t('areaWorkspace.statusApproved')}</option>
+                        <option value="REJECTED">{t('areaWorkspace.statusRejected')}</option>
                       </select>
                     </td>
                   </tr>
@@ -235,16 +241,14 @@ export function AreaWorkspacePage() {
         <section className="bg-white border border-[#E2E6E3] rounded-xl p-5 space-y-4 text-xs">
           <div>
             <h2 className="text-base font-bold text-[#1A2421]">CSRs · {areaCode}</h2>
-            <p className="text-[#5F6C68]">
-              Crea o actualiza un CSR (si escribes un código existente se actualiza) y selecciona los tiquetes y solicitudes UAT/ETC que incluye.
-            </p>
+            <p className="text-[#5F6C68]">{t('areaWorkspace.csrSubtitle')}</p>
           </div>
 
           <form onSubmit={onSaveCsr} className="space-y-3">
             {editingCsrCode && (
               <div className="p-2.5 rounded-lg bg-[#EAF3F0] border border-[#0F4C3A]/30 flex items-center justify-between text-[#0F4C3A]">
                 <span>
-                  Editando y vinculando a: <strong className="font-mono">{editingCsrCode}</strong>
+                  {t('areaWorkspace.editingCsr')} <strong className="font-mono">{editingCsrCode}</strong>
                 </span>
                 <button
                   type="button"
@@ -258,7 +262,7 @@ export function AreaWorkspacePage() {
                   }}
                   className="underline font-semibold"
                 >
-                  Cancelar edición
+                  {t('areaWorkspace.cancelEdit')}
                 </button>
               </div>
             )}
@@ -267,43 +271,47 @@ export function AreaWorkspacePage() {
                 required
                 value={csrNumber}
                 onChange={(e) => setCsrNumber(e.target.value)}
-                placeholder="Código CSR (ej. CSR-OP-0128)"
+                placeholder={t('areaWorkspace.csrCodePlaceholder')}
                 className="px-3 py-2 rounded-lg border border-[#E2E6E3] font-mono"
               />
               <input
                 required
                 value={csrTitle}
                 onChange={(e) => setCsrTitle(e.target.value)}
-                placeholder="Título del CSR *"
+                placeholder={t('areaWorkspace.csrTitlePlaceholder')}
                 className="px-3 py-2 rounded-lg border border-[#E2E6E3]"
               />
               <input
                 value={csrDesc}
                 onChange={(e) => setCsrDesc(e.target.value)}
-                placeholder="Descripción breve"
+                placeholder={t('areaWorkspace.csrDescPlaceholder')}
                 className="px-3 py-2 rounded-lg border border-[#E2E6E3]"
               />
               <button type="submit" className="px-4 py-2 rounded-lg bg-[#0F4C3A] hover:bg-[#0A382B] text-white font-semibold">
-                {editingCsrCode ? `Guardar cambios en ${editingCsrCode}` : '+ Guardar CSR'}
+                {editingCsrCode
+                  ? t('areaWorkspace.saveChangesCsr', { code: editingCsrCode })
+                  : t('areaWorkspace.saveCsr')}
               </button>
             </div>
 
             {/* Selector interactivo de Tiquetes del área */}
             <div className="p-3 rounded-lg bg-[#F7F8F7] border border-[#E2E6E3] space-y-2">
               <div className="font-semibold text-[#1A2421]">
-                Vincular tiquetes de {areaCode} ({selectedTicketIds.length} seleccionados):
+                {t('areaWorkspace.linkTicketsTitle', { area: areaCode, count: selectedTicketIds.length })}
               </div>
               {areaTickets.length === 0 ? (
-                <p className="text-[11px] text-[#5F6C68] italic">No hay tiquetes en {areaCode} todavía.</p>
+                <p className="text-[11px] text-[#5F6C68] italic">
+                  {t('areaWorkspace.noTicketsInArea', { area: areaCode })}
+                </p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
-                  {areaTickets.map((t) => {
-                    const active = selectedTicketIds.includes(t.ticketId);
+                  {areaTickets.map((item) => {
+                    const active = selectedTicketIds.includes(item.ticketId);
                     return (
                       <button
-                        key={t.ticketId}
+                        key={item.ticketId}
                         type="button"
-                        onClick={() => toggleId(selectedTicketIds, t.ticketId, setSelectedTicketIds)}
+                        onClick={() => toggleId(selectedTicketIds, item.ticketId, setSelectedTicketIds)}
                         className={
                           active
                             ? 'px-2.5 py-1 rounded-full bg-[#0F4C3A] text-white font-semibold text-[11px]'
@@ -311,7 +319,7 @@ export function AreaWorkspacePage() {
                         }
                       >
                         {active ? '✓ ' : '+ '}
-                        {t.ticketNumber} · {t.subject.slice(0, 28)}
+                        {item.ticketNumber} · {item.subject.slice(0, 28)}
                       </button>
                     );
                   })}
@@ -322,10 +330,12 @@ export function AreaWorkspacePage() {
             {/* Selector interactivo de Solicitudes UAT/ETC */}
             <div className="p-3 rounded-lg bg-[#F7F8F7] border border-[#E2E6E3] space-y-2">
               <div className="font-semibold text-[#1A2421]">
-                Vincular solicitudes UAT / ETC ({selectedRequestIds.length} seleccionadas):
+                {t('areaWorkspace.linkRequestsTitle', { count: selectedRequestIds.length })}
               </div>
               {allWorkRequests.length === 0 ? (
-                <p className="text-[11px] text-[#5F6C68] italic">No hay solicitudes UAT/ETC en {areaCode} todavía.</p>
+                <p className="text-[11px] text-[#5F6C68] italic">
+                  {t('areaWorkspace.noRequestsInArea', { area: areaCode })}
+                </p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {allWorkRequests.map((r) => {
@@ -356,10 +366,10 @@ export function AreaWorkspacePage() {
               <thead>
                 <tr className="text-[#5F6C68] border-b border-[#E2E6E3]">
                   <th className="py-2 px-3">CSR</th>
-                  <th className="py-2 px-3">Título</th>
-                  <th className="py-2 px-3">Estado</th>
-                  <th className="py-2 px-3">Vinculaciones</th>
-                  <th className="py-2 px-3 text-right">Acción</th>
+                  <th className="py-2 px-3">{t('areaWorkspace.colTitle')}</th>
+                  <th className="py-2 px-3">{t('areaWorkspace.colStatus')}</th>
+                  <th className="py-2 px-3">{t('areaWorkspace.colLinks')}</th>
+                  <th className="py-2 px-3 text-right">{t('areaWorkspace.colAction')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EEF1EF]">
@@ -369,7 +379,10 @@ export function AreaWorkspacePage() {
                     <td className="py-2.5 px-3 font-medium">{c.title}</td>
                     <td className="py-2.5 px-3">{c.status}</td>
                     <td className="py-2.5 px-3 text-[#5F6C68]">
-                      {c.linkedTicketIds.length} tiquetes · {c.linkedWorkRequestIds.length} UAT/ETC
+                      {t('areaWorkspace.csrLinksSummary', {
+                        tickets: c.linkedTicketIds.length,
+                        requests: c.linkedWorkRequestIds.length,
+                      })}
                     </td>
                     <td className="py-2.5 px-3 text-right">
                       <button
@@ -384,7 +397,7 @@ export function AreaWorkspacePage() {
                         }}
                         className="px-2.5 py-1 rounded-lg border border-[#0F4C3A] text-[#0F4C3A] hover:bg-[#EAF3F0] font-semibold"
                       >
-                        Editar / Vincular
+                        {t('areaWorkspace.editLink')}
                       </button>
                     </td>
                   </tr>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Columns3, List, Plus, Search } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../shared/api/client';
 import { useAuthStore } from '../app/store/authStore';
@@ -40,6 +41,7 @@ function getInitials(name: string | null) {
 
 export function AreaTicketsPage() {
   const { areaCode = 'FTS' } = useParams();
+  const { t } = useTranslation();
   const { member: currentUser } = useAuthStore();
   const queryClient = useQueryClient();
 
@@ -216,23 +218,23 @@ export function AreaTicketsPage() {
       {/* Indicadores rápidos del flujo del área */}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="bg-white border border-[#E2E6E3] rounded-lg px-3 py-1.5 flex items-center gap-2">
-          <span className="text-[#5F6C68]">Activos {areaCode}:</span>
-          <strong className="text-[#1A2421]">{tickets.filter((t) => t.workflowState !== 'RESOLVED').length}</strong>
+          <span className="text-[#5F6C68]">{t('areaTickets.activeInArea', { area: areaCode })}</span>
+          <strong className="text-[#1A2421]">{tickets.filter((item) => item.workflowState !== 'RESOLVED').length}</strong>
         </div>
         <div className="bg-white border border-[#E2E6E3] rounded-lg px-3 py-1.5 flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-blue-600" />
-          <span className="text-[#5F6C68]">En progreso:</span>
-          <strong className="text-blue-700">{tickets.filter((t) => t.workflowState === 'IN_PROGRESS').length}</strong>
+          <span className="text-[#5F6C68]">{t('areaTickets.inProgress')}</span>
+          <strong className="text-blue-700">{tickets.filter((item) => item.workflowState === 'IN_PROGRESS').length}</strong>
         </div>
         <div className="bg-white border border-[#E2E6E3] rounded-lg px-3 py-1.5 flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-red-600" />
-          <span className="text-[#5F6C68]">Bloqueados:</span>
-          <strong className="text-red-700">{tickets.filter((t) => t.workflowState === 'BLOCKED').length}</strong>
+          <span className="text-[#5F6C68]">{t('areaTickets.blocked')}</span>
+          <strong className="text-red-700">{tickets.filter((item) => item.workflowState === 'BLOCKED').length}</strong>
         </div>
         <div className="bg-white border border-[#E2E6E3] rounded-lg px-3 py-1.5 flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-600" />
-          <span className="text-[#5F6C68]">Resueltos:</span>
-          <strong className="text-emerald-700">{tickets.filter((t) => t.workflowState === 'RESOLVED').length}</strong>
+          <span className="text-[#5F6C68]">{t('areaTickets.resolved')}</span>
+          <strong className="text-emerald-700">{tickets.filter((item) => item.workflowState === 'RESOLVED').length}</strong>
         </div>
       </div>
 
@@ -244,14 +246,12 @@ export function AreaTicketsPage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-[#EEF1EF]">
           <div>
             <div className="flex items-center gap-2.5">
-              <h2 className="text-base sm:text-lg font-bold text-[#1A2421]">Tiquetes</h2>
+              <h2 className="text-base sm:text-lg font-bold text-[#1A2421]">{t('areaTickets.title')}</h2>
               <span className="text-xs font-medium text-[#5F6C68] bg-[#F7F8F7] border border-[#E2E6E3] px-2 py-0.5 rounded-full">
-                Flujo operativo {areaCode}
+                {t('areaTickets.flowBadge', { area: areaCode })}
               </span>
             </div>
-            <p className="text-xs text-[#5F6C68] mt-0.5">
-              Gestiona el avance de cada caso, asigna responsables y arrastra tarjetas entre estados.
-            </p>
+            <p className="text-xs text-[#5F6C68] mt-0.5">{t('areaTickets.subtitle')}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -264,7 +264,7 @@ export function AreaTicketsPage() {
                     : 'px-3 py-1.5 rounded-md font-medium text-[#5F6C68] hover:text-[#1A2421] flex items-center gap-1.5'
                 }
               >
-                <Columns3 className="w-3.5 h-3.5" /> Tablero Kanban
+                <Columns3 className="w-3.5 h-3.5" /> {t('areaTickets.kanbanView')}
               </button>
               <button
                 onClick={() => setView('list')}
@@ -274,7 +274,7 @@ export function AreaTicketsPage() {
                     : 'px-3 py-1.5 rounded-md font-medium text-[#5F6C68] hover:text-[#1A2421] flex items-center gap-1.5'
                 }
               >
-                <List className="w-3.5 h-3.5" /> Vista Lista
+                <List className="w-3.5 h-3.5" /> {t('areaTickets.listView')}
               </button>
             </div>
 
@@ -282,14 +282,14 @@ export function AreaTicketsPage() {
               onClick={() => setShowNewModal(true)}
               className="px-3 py-1.5 rounded-lg bg-[#0F4C3A] hover:bg-[#0A382B] text-white font-medium inline-flex items-center gap-1"
             >
-              <Plus className="w-3.5 h-3.5" /> Nuevo tiquete
+              <Plus className="w-3.5 h-3.5" /> {t('areaTickets.newTicket')}
             </button>
 
             <Link
               to="/inbox"
               className="px-3 py-1.5 rounded-lg border border-[#E2E6E3] hover:bg-[#F7F8F7] text-[#1A2421] font-medium underline decoration-[#5F6C68]/50"
             >
-              Tiquetes generales
+              {t('areaTickets.generalTickets')}
             </Link>
           </div>
         </div>
@@ -305,7 +305,7 @@ export function AreaTicketsPage() {
                   : 'px-3 py-1.5 rounded-lg border border-[#E2E6E3] bg-white text-[#5F6C68]'
               }
             >
-              Todos los tiquetes <strong className="ml-1">{tickets.length}</strong>
+              {t('areaTickets.allTickets')} <strong className="ml-1">{tickets.length}</strong>
             </button>
             <button
               onClick={() => setOriginFilter('absent')}
@@ -315,7 +315,7 @@ export function AreaTicketsPage() {
                   : 'px-3 py-1.5 rounded-lg border border-[#E2E6E3] bg-white text-[#5F6C68]'
               }
             >
-              Cerrados por ausencia <strong className="ml-1">{tickets.filter((t) => t.closedByAbsence).length}</strong>
+              {t('areaTickets.closedByAbsence')} <strong className="ml-1">{tickets.filter((item) => item.closedByAbsence).length}</strong>
             </button>
           </div>
 
@@ -325,7 +325,7 @@ export function AreaTicketsPage() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por ID o asunto..."
+                placeholder={t('areaTickets.searchPlaceholder')}
                 className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#E2E6E3] bg-[#F7F8F7] focus:bg-white focus:outline-none focus:border-[#0F4C3A]"
               />
             </div>
@@ -335,9 +335,9 @@ export function AreaTicketsPage() {
               onChange={(e) => setAssigneeFilter(e.target.value)}
               className="px-2.5 py-1.5 rounded-lg border border-[#E2E6E3] bg-white"
             >
-              <option value="all">Responsable: Todos</option>
-              <option value="mine">Mis tiquetes</option>
-              <option value="unassigned">Sin asignar</option>
+              <option value="all">{t('areaTickets.assigneeAll')}</option>
+              <option value="mine">{t('areaTickets.assigneeMine')}</option>
+              <option value="unassigned">{t('areaTickets.assigneeUnassigned')}</option>
               {members.map((m) => (
                 <option key={m.id} value={m.id}>{m.displayName}</option>
               ))}
@@ -348,11 +348,11 @@ export function AreaTicketsPage() {
               onChange={(e) => setPriorityFilter(e.target.value as 'all' | TicketPriority)}
               className="px-2.5 py-1.5 rounded-lg border border-[#E2E6E3] bg-white"
             >
-              <option value="all">Prioridad: Todas</option>
-              <option value="CRITICAL">Crítica</option>
-              <option value="HIGH">Alta</option>
-              <option value="MEDIUM">Media</option>
-              <option value="LOW">Baja</option>
+              <option value="all">{t('areaTickets.priorityAll')}</option>
+              <option value="CRITICAL">{t('workspace.priorities.CRITICAL')}</option>
+              <option value="HIGH">{t('workspace.priorities.HIGH')}</option>
+              <option value="MEDIUM">{t('workspace.priorities.MEDIUM')}</option>
+              <option value="LOW">{t('workspace.priorities.LOW')}</option>
             </select>
 
             <button
@@ -363,7 +363,7 @@ export function AreaTicketsPage() {
                   : 'px-2.5 py-1.5 rounded-lg border border-[#E2E6E3] bg-white text-[#5F6C68] hover:bg-red-50 hover:text-red-700 inline-flex items-center gap-1.5'
               }
             >
-              <span className="w-2 h-2 rounded-full bg-red-500" /> Solo bloqueados
+              <span className="w-2 h-2 rounded-full bg-red-500" /> {t('areaTickets.onlyBlocked')}
             </button>
           </div>
         </div>
@@ -396,7 +396,7 @@ export function AreaTicketsPage() {
                     <div className={`flex items-center justify-between px-2 py-1.5 rounded-lg ${col.headerBg}`}>
                       <div className="flex items-center gap-2">
                         <span className={`w-2.5 h-2.5 rounded-full ${col.dot}`} />
-                        <h3 className="font-bold text-[#1A2421]">{col.title}</h3>
+                        <h3 className="font-bold text-[#1A2421]">{t(`workspace.states.${col.id}`)}</h3>
                       </div>
                       <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white border border-[#E2E6E3] text-[#5F6C68]">
                         {colItems.length}
@@ -406,42 +406,44 @@ export function AreaTicketsPage() {
                     <div className="space-y-2.5 flex-1">
                       {colItems.length === 0 ? (
                         <div className="h-24 border border-dashed border-[#D5DDD8] rounded-lg flex items-center justify-center text-[11px] text-[#5F6C68]/70">
-                          Arrastra un tiquete aquí
+                          {t('areaTickets.dropHere')}
                         </div>
                       ) : (
-                        colItems.map((t) => {
-                          const pMeta = PRIORITY_META[t.priority];
+                        colItems.map((card) => {
+                          const pMeta = PRIORITY_META[card.priority];
                           return (
                             <article
-                              key={t.assignmentId}
+                              key={card.assignmentId}
                               draggable
-                              onDragStart={() => setDraggedId(t.assignmentId)}
+                              onDragStart={() => setDraggedId(card.assignmentId)}
                               onDragEnd={() => {
                                 setDraggedId(null);
                                 setDragOverCol(null);
                               }}
-                              onClick={() => setSelectedId(t.assignmentId)}
+                              onClick={() => setSelectedId(card.assignmentId)}
                               className={`bg-white border ${
-                                t.workflowState === 'BLOCKED' ? 'border-red-300' : 'border-[#E2E6E3]'
+                                card.workflowState === 'BLOCKED' ? 'border-red-300' : 'border-[#E2E6E3]'
                               } hover:border-[#0F4C3A] rounded-lg p-3 cursor-pointer space-y-2 transition`}
                             >
                               <div className="flex items-center justify-between gap-1">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-mono text-[11px] font-bold text-[#0F4C3A]">{t.ticketNumber}</span>
-                                  {t.closedByAbsence && (
-                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-gray-100 text-gray-600">Ausente CSV</span>
+                                  <span className="font-mono text-[11px] font-bold text-[#0F4C3A]">{card.ticketNumber}</span>
+                                  {card.closedByAbsence && (
+                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-gray-100 text-gray-600">
+                                      {t('inbox.absentBadge')}
+                                    </span>
                                   )}
                                 </div>
                                 <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${pMeta.badge}`}>
-                                  {pMeta.label}
+                                  {t(`workspace.priorities.${card.priority}`)}
                                 </span>
                               </div>
 
-                              <p className="font-semibold text-[#1A2421] leading-snug">{t.subject}</p>
+                              <p className="font-semibold text-[#1A2421] leading-snug">{card.subject}</p>
 
-                              {t.blockedReason && (
+                              {card.blockedReason && (
                                 <div className="text-[11px] bg-red-50 text-red-700 border border-red-200 rounded px-2 py-1">
-                                  <strong>Bloqueo:</strong> {t.blockedReason}
+                                  <strong>{t('workspace.blockerPrefix')}</strong> {card.blockedReason}
                                 </div>
                               )}
 
@@ -449,31 +451,29 @@ export function AreaTicketsPage() {
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   <span
                                     className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
-                                      t.assigneeName ? 'bg-[#0F4C3A] text-white' : 'bg-gray-200 text-gray-500'
+                                      card.assigneeName ? 'bg-[#0F4C3A] text-white' : 'bg-gray-200 text-gray-500'
                                     }`}
                                   >
-                                    {getInitials(t.assigneeName)}
+                                    {getInitials(card.assigneeName)}
                                   </span>
                                   <span className="text-[11px] text-[#5F6C68] truncate">
-                                    {t.assigneeName ?? 'Sin asignar'}
+                                    {card.assigneeName ?? t('areaTickets.assigneeUnassigned')}
                                   </span>
                                 </div>
 
                                 <div className="flex items-center gap-1.5 text-[11px] text-[#5F6C68] shrink-0" onClick={(e) => e.stopPropagation()}>
-                                  {t.subtasksTotal > 0 && <span>☑ {t.subtasksDone}/{t.subtasksTotal}</span>}
-                                  {t.commentsCount > 0 && <span>💬 {t.commentsCount}</span>}
+                                  {card.subtasksTotal > 0 && <span>☑ {card.subtasksDone}/{card.subtasksTotal}</span>}
+                                  {card.commentsCount > 0 && <span>💬 {card.commentsCount}</span>}
                                   <button
                                     disabled={colIdx === 0}
-                                    onClick={() => stepTicket(t, -1)}
-                                    title="Mover atrás"
+                                    onClick={() => stepTicket(card, -1)}
                                     className="p-0.5 rounded hover:bg-gray-100 disabled:opacity-25 text-[#1A2421]"
                                   >
                                     ◀
                                   </button>
                                   <button
                                     disabled={colIdx === COLUMNS.length - 1}
-                                    onClick={() => stepTicket(t, 1)}
-                                    title="Avanzar estado"
+                                    onClick={() => stepTicket(card, 1)}
                                     className="p-0.5 rounded hover:bg-gray-100 disabled:opacity-25 text-[#1A2421]"
                                   >
                                     ▶
