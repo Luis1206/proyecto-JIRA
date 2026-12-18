@@ -1,4 +1,5 @@
 import { Flag } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface BlockReasonModalProps {
   areaCode: string;
@@ -11,12 +12,6 @@ interface BlockReasonModalProps {
   onClose: () => void;
 }
 
-const QUICK_PRESETS = [
-  'Esperando insumo del cliente / operador',
-  'Pendiente ventana de pruebas en Educación',
-  'Dependencia técnica de otra área',
-];
-
 export function BlockReasonModal({
   areaCode,
   ticketNumber,
@@ -27,6 +22,14 @@ export function BlockReasonModal({
   onConfirm,
   onClose,
 }: BlockReasonModalProps) {
+  const { t } = useTranslation();
+
+  const quickPresets = [
+    t('blockModal.preset1'),
+    t('blockModal.preset2'),
+    t('blockModal.preset3'),
+  ];
+
   return (
     <div
       className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4"
@@ -42,7 +45,7 @@ export function BlockReasonModal({
               <Flag className="w-3.5 h-3.5" />
             </span>
             <div>
-              <h3 className="text-sm font-bold text-red-900">Registrar bloqueo operativo</h3>
+              <h3 className="text-sm font-bold text-red-900">{t('blockModal.title')}</h3>
               <p className="text-[11px] text-red-700 font-mono">
                 {areaCode} · {ticketNumber}
               </p>
@@ -62,20 +65,20 @@ export function BlockReasonModal({
 
           <div className="space-y-1.5">
             <label className="block text-[11px] font-semibold text-[#1A2421]">
-              Motivo del bloqueo <span className="text-red-600">*</span>
+              {t('blockModal.reasonLabel')} <span className="text-red-600">*</span>
             </label>
             <textarea
               rows={3}
               autoFocus
               value={reason}
               onChange={(e) => onReasonChange(e.target.value)}
-              placeholder="Describe qué dependencia externa, aprobación o insumo está deteniendo este caso..."
+              placeholder={t('blockModal.placeholder')}
               className="w-full rounded-xl border border-[#E2E8F0] bg-[#F6F8F7] focus:bg-white focus:outline-none focus:border-red-500 p-2.5 text-xs resize-none"
             />
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {QUICK_PRESETS.map((preset) => (
+            {quickPresets.map((preset) => (
               <button
                 key={preset}
                 type="button"
@@ -94,7 +97,7 @@ export function BlockReasonModal({
             onClick={onClose}
             className="px-3.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-gray-50 text-[#5F6C68] font-semibold text-xs transition"
           >
-            Cancelar
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -102,7 +105,7 @@ export function BlockReasonModal({
             disabled={!reason.trim() || isPending}
             className="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white font-semibold text-xs transition"
           >
-            Confirmar bloqueo
+            {t('blockModal.confirm')}
           </button>
         </div>
       </div>
