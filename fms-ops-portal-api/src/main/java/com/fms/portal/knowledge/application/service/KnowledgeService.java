@@ -1,7 +1,7 @@
 package com.fms.portal.knowledge.application.service;
 
 import com.fms.portal.identity.domain.model.Member;
-import com.fms.portal.identity.domain.port.out.MemberRepositoryPort;
+import com.fms.portal.identity.domain.port.in.MemberDirectoryPort;
 import com.fms.portal.knowledge.domain.model.KnowledgeDocument;
 import com.fms.portal.knowledge.domain.port.out.KnowledgeDocRepositoryPort;
 import com.fms.portal.shared.domain.DomainException;
@@ -31,19 +31,19 @@ public class KnowledgeService {
     ) {}
 
     private final KnowledgeDocRepositoryPort repository;
-    private final MemberRepositoryPort memberRepository;
+    private final MemberDirectoryPort memberDirectory;
 
     public KnowledgeService(
             KnowledgeDocRepositoryPort repository,
-            MemberRepositoryPort memberRepository
+            MemberDirectoryPort memberDirectory
     ) {
         this.repository = repository;
-        this.memberRepository = memberRepository;
+        this.memberDirectory = memberDirectory;
     }
 
     @Transactional(readOnly = true)
     public List<KnowledgeDocView> listAll() {
-        Map<UUID, String> names = loadNames();
+        Map<UUID, String> names = memberDirectory.findAllDisplayNames();
         return repository.findAllOrdered().stream()
                 .map(d -> toView(d, names))
                 .toList();
@@ -66,7 +66,7 @@ public class KnowledgeService {
         KnowledgeDocument doc = KnowledgeDocument.create(
                 areaCode, category, title, summary, fileType, fileName, version, essential, pinned, sections, actor.getId()
         );
-        return toView(repository.save(doc), loadNames());
+        return toView(repository.save(doc), memberDirectory.findAllDisplayNames());
     }
 
     @Transactional
@@ -74,7 +74,7 @@ public class KnowledgeService {
         KnowledgeDocument doc = repository.findById(docId)
                 .orElseThrow(() -> DomainException.notFound("DOC_NOT_FOUND", "Documento no encontrado."));
         doc.togglePin();
-        return toView(repository.save(doc), loadNames());
+        return toView(repository.save(doc), memberDirectory.findAllDisplayNames());
     }
 
     @Transactional
@@ -92,7 +92,7 @@ public class KnowledgeService {
         KnowledgeDocument doc = repository.findById(docId)
                 .orElseThrow(() -> DomainException.notFound("DOC_NOT_FOUND", "Documento no encontrado."));
         doc.update(areaCode, category, title, summary, version, essential, pinned, sections);
-        return toView(repository.save(doc), loadNames());
+        return toView(repository.save(doc), memberDirectory.findAllDisplayNames());
     }
 
     @Transactional
@@ -101,12 +101,6 @@ public class KnowledgeService {
             throw DomainException.notFound("DOC_NOT_FOUND", "Documento no encontrado.");
         }
         repository.deleteById(docId);
-    }
-
-    private Map<UUID, String> loadNames() {
-        Map<UUID, String> map = new HashMap<>();
-        for (Member m : memberRepository.findAll()) map.put(m.getId(), m.getDisplayName());
-        return map;
     }
 
     private KnowledgeDocView toView(KnowledgeDocument d, Map<UUID, String> names) {
