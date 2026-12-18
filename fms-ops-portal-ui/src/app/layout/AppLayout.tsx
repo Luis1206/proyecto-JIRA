@@ -6,6 +6,7 @@ import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../store/authStore';
 import { translations, type Lang } from '../../shared/i18n/translations';
 import { getInitials } from '../../shared/lib/formatters';
+import { CommandPaletteModal } from '../../features/command-palette/ui/CommandPaletteModal';
 import type { Area } from '../../entities/member/model/types';
 
 interface OverviewAreaSummary {
@@ -425,73 +426,17 @@ export function AppLayout() {
         <Outlet />
       </main>
 
-      {/* ================================================================= */}
-      {/* MODAL: PALETA DE COMANDOS / BUSCADOR GLOBAL (Ctrl+K)              */}
-      {/* ================================================================= */}
-      {cmdOpen && (
-        <div
-          className="fixed inset-0 bg-black/45 backdrop-blur-[1px] z-50 flex items-start justify-center pt-20 sm:pt-28 px-4"
-          onClick={() => setCmdOpen(false)}
-        >
-          <div
-            className="bg-white rounded-2xl border border-[#E2E6E4] shadow-2xl w-full max-w-xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3 border-b border-[#EEF1EF] flex items-center gap-3">
-              <Search className="w-4 h-4 text-[#0F4C3A] shrink-0" />
-              <input
-                type="text"
-                autoFocus
-                value={cmdQuery}
-                onChange={(e) => setCmdQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && commandItems.length > 0) {
-                    setCmdOpen(false);
-                    navigate(commandItems[0].to);
-                  }
-                }}
-                placeholder="Buscar áreas, vistas o acciones..."
-                className="flex-1 text-sm text-[#1A2421] placeholder-[#5F6C68] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setCmdOpen(false)}
-                className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#F7F8F7] border border-[#E2E6E4] text-[#5F6C68] hover:text-[#1A2421]"
-              >
-                ESC
-              </button>
-            </div>
-            <div className="p-2 max-h-72 overflow-y-auto text-xs space-y-1">
-              {commandItems.length === 0 ? (
-                <div className="py-6 text-center text-[#5F6C68]">Sin resultados para "{cmdQuery}"</div>
-              ) : (
-                commandItems.map((item) => (
-                  <button
-                    key={`${item.category}-${item.to}`}
-                    type="button"
-                    onClick={() => {
-                      setCmdOpen(false);
-                      navigate(item.to);
-                    }}
-                    className="w-full px-3 py-2 rounded-lg hover:bg-[#EAF3F0]/70 flex items-center justify-between text-left transition"
-                  >
-                    <span className="font-medium text-[#1A2421]">{item.label}</span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F7F8F7] border border-[#E2E6E4] text-[#5F6C68]">
-                      {item.category}
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-            <div className="px-4 py-2 bg-[#F7F8F7] border-t border-[#EEF1EF] flex items-center justify-between text-[11px] text-[#5F6C68]">
-              <span>Navegación rápida de LG CNS FMS</span>
-              <span>
-                Presiona <strong>Enter</strong> para ir o <strong>ESC</strong> para cerrar
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
+      <CommandPaletteModal
+        open={cmdOpen}
+        query={cmdQuery}
+        items={commandItems}
+        onQueryChange={setCmdQuery}
+        onSelect={(to) => {
+          setCmdOpen(false);
+          navigate(to);
+        }}
+        onClose={() => setCmdOpen(false)}
+      />
     </div>
   );
 }
