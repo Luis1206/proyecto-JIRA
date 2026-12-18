@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -48,8 +48,7 @@ public class MemberController {
     ) {}
 
     @GetMapping
-    public Map<String, List<MemberDto>> list(Authentication authentication) {
-        Member actor = (Member) authentication.getPrincipal();
+    public Map<String, List<MemberDto>> list(@AuthenticationPrincipal Member actor) {
         List<MemberDto> members = memberManagement.listMembers(actor).stream()
                 .map(MemberDto::from)
                 .toList();
@@ -59,8 +58,7 @@ public class MemberController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('ADMIN', 'LEADER')")
-    public MemberDto create(Authentication authentication, @Valid @RequestBody CreateMemberRequest request) {
-        Member actor = (Member) authentication.getPrincipal();
+    public MemberDto create(@AuthenticationPrincipal Member actor, @Valid @RequestBody CreateMemberRequest request) {
         List<AreaCode> codes = (request.areaCodes() != null && !request.areaCodes().isEmpty())
                 ? request.areaCodes().stream().map(AreaCode::of).toList()
                 : (request.areaCode() != null && !request.areaCode().isBlank()
@@ -84,11 +82,10 @@ public class MemberController {
     @PatchMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'LEADER')")
     public MemberDto update(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable UUID id,
             @RequestBody UpdateMemberRequest request
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         List<AreaCode> codes = (request.areaCodes() != null && !request.areaCodes().isEmpty())
                 ? request.areaCodes().stream().map(AreaCode::of).toList()
                 : (request.areaCode() != null && !request.areaCode().isBlank()
@@ -112,11 +109,10 @@ public class MemberController {
     @PostMapping("/{id}/password")
     @PreAuthorize("hasAnyRole('ADMIN', 'LEADER')")
     public Map<String, Boolean> resetPassword(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable UUID id,
             @Valid @RequestBody ResetPasswordRequest request
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         memberManagement.resetMemberPassword(actor, id, request.newPassword());
         return Map.of("ok", true);
     }

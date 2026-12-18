@@ -8,7 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -49,11 +49,10 @@ public class CsrController {
     @PostMapping("/csrs")
     @ResponseStatus(HttpStatus.CREATED)
     public CsrService.CsrView saveCsr(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable String areaCode,
             @Valid @RequestBody SaveCsrRequest req
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         return csrService.saveCsr(
                 actor, AreaCode.of(areaCode), req.csrNumber(), req.title(),
                 req.description(), req.status(), req.ticketIds(), req.workRequestIds()

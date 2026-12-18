@@ -6,7 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -46,10 +46,9 @@ public class AnnouncementController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('LEADER')")
     public AnnouncementService.AnnouncementView create(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @Valid @RequestBody CreateAnnouncementRequest req
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         return announcementService.create(
                 actor, req.title(), req.body(), req.priority(), req.category(),
                 req.scope(), req.referenceText(), req.pinned(), req.requireAck()
@@ -58,41 +57,41 @@ public class AnnouncementController {
 
     @PatchMapping("/{id}/pin")
     @PreAuthorize("hasRole('LEADER')")
-    public Map<String, Boolean> togglePin(Authentication authentication, @PathVariable UUID id) {
-        announcementService.togglePin((Member) authentication.getPrincipal(), id);
+    public Map<String, Boolean> togglePin(@AuthenticationPrincipal Member actor, @PathVariable UUID id) {
+        announcementService.togglePin(actor, id);
         return Map.of("ok", true);
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('LEADER')")
-    public Map<String, Boolean> delete(Authentication authentication, @PathVariable UUID id) {
-        announcementService.delete((Member) authentication.getPrincipal(), id);
+    public Map<String, Boolean> delete(@AuthenticationPrincipal Member actor, @PathVariable UUID id) {
+        announcementService.delete(actor, id);
         return Map.of("ok", true);
     }
 
     @PostMapping("/{id}/read")
-    public Map<String, Boolean> confirmRead(Authentication authentication, @PathVariable UUID id) {
-        announcementService.confirmRead((Member) authentication.getPrincipal(), id);
+    public Map<String, Boolean> confirmRead(@AuthenticationPrincipal Member actor, @PathVariable UUID id) {
+        announcementService.confirmRead(actor, id);
         return Map.of("ok", true);
     }
 
     @PostMapping("/{id}/reactions")
     public Map<String, Boolean> toggleReaction(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable UUID id,
             @Valid @RequestBody ReactionRequest req
     ) {
-        announcementService.toggleReaction((Member) authentication.getPrincipal(), id, req.reactionKey());
+        announcementService.toggleReaction(actor, id, req.reactionKey());
         return Map.of("ok", true);
     }
 
     @PostMapping("/{id}/comments")
     @ResponseStatus(HttpStatus.CREATED)
     public AnnouncementService.CommentView addComment(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable UUID id,
             @Valid @RequestBody CommentRequest req
     ) {
-        return announcementService.addComment((Member) authentication.getPrincipal(), id, req.body());
+        return announcementService.addComment(actor, id, req.body());
     }
 }

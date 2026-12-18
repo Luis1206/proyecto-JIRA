@@ -9,7 +9,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -58,11 +58,10 @@ public class TicketController {
     @PostMapping("/areas/{areaCode}/tickets")
     @ResponseStatus(HttpStatus.CREATED)
     public TicketWorkflowService.AreaTicketCardView createManual(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable String areaCode,
             @Valid @RequestBody CreateManualTicketRequest req
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         return workflowService.createManualTicket(
                 actor, AreaCode.of(areaCode), req.subject(), req.description(), req.priority(), req.assigneeId(), req.dueDate()
         );
@@ -75,21 +74,19 @@ public class TicketController {
 
     @PatchMapping("/ticket-assignments/{assignmentId}/transition")
     public TicketWorkflowService.AreaTicketCardView transition(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable UUID assignmentId,
             @Valid @RequestBody TransitionRequest req
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         return workflowService.transitionState(actor, assignmentId, req.targetState(), req.blockedReason());
     }
 
     @PatchMapping("/ticket-assignments/{assignmentId}")
     public TicketWorkflowService.AreaTicketCardView update(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable UUID assignmentId,
             @RequestBody UpdateAssignmentRequest req
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         return workflowService.updateAssignment(
                 actor, assignmentId, req.priority(), req.assigneeId(), req.clearAssignee(), req.dueDate()
         );
@@ -112,11 +109,10 @@ public class TicketController {
     @PostMapping("/ticket-assignments/{assignmentId}/comments")
     @ResponseStatus(HttpStatus.CREATED)
     public TicketWorkflowService.CommentView addComment(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable UUID assignmentId,
             @Valid @RequestBody AddCommentRequest req
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         return workflowService.addComment(actor, assignmentId, req.body());
     }
 }

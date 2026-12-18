@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
@@ -73,11 +74,10 @@ public class AuthController {
 
     @PostMapping("/password")
     public AuthMeResponse changeOwnPassword(
-            Authentication authentication,
+            @AuthenticationPrincipal Member current,
             @Valid @RequestBody ChangePasswordRequest request,
             HttpServletResponse response
     ) {
-        Member current = (Member) authentication.getPrincipal();
         AuthUseCase.LoginResult result = authUseCase.changeOwnPassword(
                 current,
                 request.currentPassword(),

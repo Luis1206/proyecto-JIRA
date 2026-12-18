@@ -6,7 +6,7 @@ import com.fms.portal.shared.domain.DomainException;
 import com.fms.portal.tickets.application.service.TicketImportService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -46,11 +46,10 @@ public class TicketImportController {
 
     @PostMapping("/imports/confirm")
     public TicketImportService.ImportConfirmResult confirm(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "encoding", defaultValue = "utf-8") String encoding
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         try {
             return importService.confirmImport(actor, file.getOriginalFilename(), file.getInputStream(), encoding);
         } catch (IOException e) {
@@ -60,11 +59,10 @@ public class TicketImportController {
 
     @PostMapping("/{ticketId}/route")
     public Map<String, List<String>> routeToArea(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable UUID ticketId,
             @Valid @RequestBody RouteTicketRequest request
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         List<String> assignedAreas = importService.routeTicketToArea(actor, ticketId, AreaCode.of(request.areaCode()));
         return Map.of("assignedAreas", assignedAreas);
     }

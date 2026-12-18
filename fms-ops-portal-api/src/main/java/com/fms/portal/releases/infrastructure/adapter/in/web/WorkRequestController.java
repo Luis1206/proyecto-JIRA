@@ -6,7 +6,7 @@ import com.fms.portal.shared.domain.AreaCode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -46,21 +46,19 @@ public class WorkRequestController {
     @PostMapping("/areas/{areaCode}/work-requests")
     @ResponseStatus(HttpStatus.CREATED)
     public WorkRequestService.WorkRequestView create(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable String areaCode,
             @Valid @RequestBody CreateWorkRequest req
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         return workRequestService.create(actor, AreaCode.of(areaCode), req.section(), req.code(), req.title(), req.notes());
     }
 
     @PatchMapping("/work-requests/{id}/status")
     public WorkRequestService.WorkRequestView updateStatus(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable UUID id,
             @Valid @RequestBody UpdateWorkRequestStatus req
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         return workRequestService.updateStatus(actor, id, req.status(), req.notes());
     }
 }

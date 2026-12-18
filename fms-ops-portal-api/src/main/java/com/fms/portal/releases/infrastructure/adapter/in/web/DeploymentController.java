@@ -9,7 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -49,11 +49,10 @@ public class DeploymentController {
     @PostMapping("/areas/{areaCode}/deployments")
     @ResponseStatus(HttpStatus.CREATED)
     public DeploymentService.DeploymentView create(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable String areaCode,
             @Valid @RequestBody CreateDeploymentRequest req
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         return deploymentService.create(
                 actor, AreaCode.of(areaCode), req.version(), req.environment(),
                 req.description(), req.plannedDate(), req.csrIds()
@@ -62,11 +61,10 @@ public class DeploymentController {
 
     @PatchMapping("/deployments/{deploymentId}/checklist/{itemId}/toggle")
     public DeploymentService.DeploymentView toggleChecklist(
-            Authentication authentication,
+            @AuthenticationPrincipal Member actor,
             @PathVariable UUID deploymentId,
             @PathVariable UUID itemId
     ) {
-        Member actor = (Member) authentication.getPrincipal();
         return deploymentService.toggleChecklistItem(actor, deploymentId, itemId);
     }
 
