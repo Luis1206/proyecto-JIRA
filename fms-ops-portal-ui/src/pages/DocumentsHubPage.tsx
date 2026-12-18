@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Download, Pencil, Pin, Plus, Search, Trash2, UploadCloud, X } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../shared/api/client';
 import { useAuthStore } from '../app/store/authStore';
@@ -51,7 +52,17 @@ function categoryBadgeClass(cat: string) {
 
 export function DocumentsHubPage() {
   const { member } = useAuthStore();
+  const { t } = useTranslation();
   const canDelete = member?.role === 'ADMIN' || member?.role === 'LEADER';
+
+  const getCategoryLabel = (id: string) => {
+    if (id === 'ALL') return t('documents.catAll');
+    if (id === 'ONBOARDING') return t('documents.catOnboarding');
+    if (id === 'MONITORING') return t('documents.catMonitoring');
+    if (id === 'APP_MANUAL') return t('documents.catAppManual');
+    if (id === 'STANDARDS') return t('documents.catStandards');
+    return id;
+  };
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -222,10 +233,10 @@ export function DocumentsHubPage() {
       <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A2421]">
-            Documentos y Manuales
+            {t('documents.title')}
           </h1>
           <p className="text-xs sm:text-[13px] text-[#5F6C68] mt-0.5">
-            Base de conocimiento operativo, guías de inducción para nuevos integrantes y manuales de aplicaciones.
+            {t('documents.subtitle')}
           </p>
         </div>
 
@@ -234,7 +245,7 @@ export function DocumentsHubPage() {
           className="self-start sm:self-auto px-4 py-2 rounded-lg bg-[#0F4C3A] hover:bg-[#0A3629] text-white text-xs font-semibold transition flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" />
-          <span>Subir documento / guía</span>
+          <span>{t('documents.uploadBtn')}</span>
         </button>
       </section>
 
@@ -248,18 +259,18 @@ export function DocumentsHubPage() {
               ★
             </span>
             <div>
-              <h2 className="text-sm font-bold text-[#1A2421]">Lecturas esenciales (Onboarding y Operación diaria)</h2>
-              <p className="text-[11px] text-[#5F6C68]">Guías fijadas de consulta rápida para integrantes nuevos y turnos de monitoreo.</p>
+              <h2 className="text-sm font-bold text-[#1A2421]">{t('documents.essentialTitle')}</h2>
+              <p className="text-[11px] text-[#5F6C68]">{t('documents.essentialSubtitle')}</p>
             </div>
           </div>
           <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F6F7F6] border border-[#E2E6E4] text-[#5F6C68]">
-            {pinnedDocs.length} {pinnedDocs.length === 1 ? 'fijado' : 'fijados'}
+            {t('documents.pinnedCount', { count: pinnedDocs.length })}
           </span>
         </div>
 
         {pinnedDocs.length === 0 ? (
           <div className="py-5 text-center text-[#5F6C68] bg-[#F6F7F6] rounded-xl border border-dashed border-[#E2E6E4]">
-            No hay guías fijadas actualmente. Usa el botón <strong>Fijar</strong> en cualquier documento para destacarlo aquí.
+            {t('documents.noPinned')}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -276,7 +287,7 @@ export function DocumentsHubPage() {
                         {doc.fileType}
                       </span>
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-[#E2E6E4] text-[#1A2421]">
-                        {doc.areaCode ?? 'General'}
+                        {doc.areaCode ?? t('documents.general')}
                       </span>
                       <span className="font-mono text-[10px] font-bold text-[#5F6C68]">{doc.currentVersion}</span>
                     </div>
@@ -287,7 +298,7 @@ export function DocumentsHubPage() {
                       }}
                       className="text-[11px] text-[#0F4C3A] hover:bg-white px-1.5 py-0.5 rounded"
                     >
-                      📌 Fijado
+                      {t('documents.pinnedBadge')}
                     </button>
                   </div>
                   <h3 className="text-[13px] font-bold text-[#1A2421] leading-snug">{doc.title}</h3>
@@ -295,7 +306,7 @@ export function DocumentsHubPage() {
                 </div>
                 <div className="pt-2 border-t border-[#E2E6E4]/80 flex items-center justify-between text-[11px]">
                   <span className="text-[#5F6C68]">{doc.authorName}</span>
-                  <span className="font-semibold text-[#0F4C3A]">Leer guía →</span>
+                  <span className="font-semibold text-[#0F4C3A]">{t('documents.readGuide')}</span>
                 </div>
               </article>
             ))}
@@ -319,7 +330,7 @@ export function DocumentsHubPage() {
                       : 'px-3 py-1.5 rounded-lg border border-[#E2E6E4] bg-white text-[#5F6C68] hover:bg-gray-50 font-medium'
                   }
                 >
-                  {c.label} <span className="ml-1 font-bold">{count}</span>
+                  {getCategoryLabel(c.id)} <span className="ml-1 font-bold">{count}</span>
                 </button>
               );
             })}
@@ -331,8 +342,8 @@ export function DocumentsHubPage() {
               onChange={(e) => setAreaFilter(e.target.value)}
               className="px-3 py-1.5 rounded-lg border border-[#E2E6E4] bg-white text-[#1A2421] font-medium"
             >
-              <option value="ALL">Todas las áreas</option>
-              <option value="GENERAL">General</option>
+              <option value="ALL">{t('documents.allAreas')}</option>
+              <option value="GENERAL">{t('documents.general')}</option>
               {areas.map((a) => (
                 <option key={a.code} value={a.code}>{a.code}</option>
               ))}
@@ -343,7 +354,7 @@ export function DocumentsHubPage() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar manual, instructivo o autor..."
+                placeholder={t('documents.searchPlaceholder')}
                 className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#E2E6E4] bg-[#F6F7F6] focus:bg-white focus:outline-none focus:border-[#0F4C3A]"
               />
             </div>
@@ -351,7 +362,7 @@ export function DocumentsHubPage() {
         </div>
 
         <div className="flex items-center justify-between text-[11px] text-[#5F6C68]">
-          <span>Mostrando {filtered.length} de {docs.length} documentos</span>
+          <span>{t('documents.showingSummary', { shown: filtered.length, total: docs.length })}</span>
           <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -359,7 +370,7 @@ export function DocumentsHubPage() {
               onChange={(e) => setOnlyEssential(e.target.checked)}
               className="accent-[#0F4C3A] rounded w-3.5 h-3.5"
             />
-            <span className="font-medium text-[#1A2421]">Solo marcados como "Esencial para nuevos"</span>
+            <span className="font-medium text-[#1A2421]">{t('documents.onlyEssential')}</span>
           </label>
         </div>
 

@@ -373,6 +373,28 @@
     "errUpdate": "Could not update user",
     "errResetPwd": "Could not reset password"
   },
+  "documents": {
+    "title": "Documents & Manuals",
+    "subtitle": "Operational knowledge base, onboarding guides for new team members, and application manuals.",
+    "uploadBtn": "Upload document / guide",
+    "essentialTitle": "Essential readings (Onboarding & Daily Operations)",
+    "essentialSubtitle": "Pinned quick-reference guides for new joiners and monitoring shifts.",
+    "pinnedCount_one": "{{count}} pinned",
+    "pinnedCount_other": "{{count}} pinned",
+    "noPinned": "No pinned guides yet. Use the Pin button on any document to highlight it here.",
+    "pinnedBadge": "📌 Pinned",
+    "readGuide": "Read guide →",
+    "catAll": "All",
+    "catOnboarding": "Onboarding / Newcomers",
+    "catMonitoring": "Monitoring",
+    "catAppManual": "Application Manuals",
+    "catStandards": "Standards & Deployments",
+    "allAreas": "All areas",
+    "general": "General",
+    "searchPlaceholder": "Search manual, guide, or author...",
+    "showingSummary": "Showing {{shown}} of {{total}} documents",
+    "onlyEssential": "Only marked as \"Essential for newcomers\""
+  },
   "errors": {
     "INVALID_CREDENTIALS": "Invalid username or password.",
     "ACCOUNT_DISABLED": "Your account is disabled. Contact an administrator.",

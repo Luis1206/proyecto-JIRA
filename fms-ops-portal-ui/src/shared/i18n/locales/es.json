@@ -373,6 +373,28 @@
     "errUpdate": "No se pudo actualizar el usuario",
     "errResetPwd": "No se pudo restablecer la contraseña"
   },
+  "documents": {
+    "title": "Documentos y Manuales",
+    "subtitle": "Base de conocimiento operativo, guías de inducción para nuevos integrantes y manuales de aplicaciones.",
+    "uploadBtn": "Subir documento / guía",
+    "essentialTitle": "Lecturas esenciales (Onboarding y Operación diaria)",
+    "essentialSubtitle": "Guías fijadas de consulta rápida para integrantes nuevos y turnos de monitoreo.",
+    "pinnedCount_one": "{{count}} fijado",
+    "pinnedCount_other": "{{count}} fijados",
+    "noPinned": "No hay guías fijadas actualmente. Usa el botón Fijar en cualquier documento para destacarlo aquí.",
+    "pinnedBadge": "📌 Fijado",
+    "readGuide": "Leer guía →",
+    "catAll": "Todos",
+    "catOnboarding": "Onboarding / Nuevos",
+    "catMonitoring": "Monitoreo",
+    "catAppManual": "Manuales de Aplicaciones",
+    "catStandards": "Estándares y Despliegues",
+    "allAreas": "Todas las áreas",
+    "general": "General",
+    "searchPlaceholder": "Buscar manual, instructivo o autor...",
+    "showingSummary": "Mostrando {{shown}} de {{total}} documentos",
+    "onlyEssential": "Solo marcados como \"Esencial para nuevos\""
+  },
   "errors": {
     "INVALID_CREDENTIALS": "Usuario o contraseña incorrectos.",
     "ACCOUNT_DISABLED": "Tu cuenta está desactivada. Contacta al administrador.",
