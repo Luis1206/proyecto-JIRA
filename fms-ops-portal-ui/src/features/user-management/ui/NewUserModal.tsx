@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 import { Copy, RefreshCw, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { Area, Role } from '../../../entities/member/model/types';
 
 interface NewUserModalProps {
@@ -49,6 +50,7 @@ export function NewUserModal({
   onSubmit,
   onClose,
 }: NewUserModalProps) {
+  const { t } = useTranslation();
   if (!open) return null;
 
   return (
@@ -62,8 +64,8 @@ export function NewUserModal({
       >
         <div className="px-6 py-4 border-b border-[#EEF1EF] bg-[#F7F8F7] flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold text-[#1A2421]">Nuevo usuario</h2>
-            <p className="text-[11px] text-[#5F6C68]">Crea un miembro con contraseña temporal inicial.</p>
+            <h2 className="text-base font-bold text-[#1A2421]">{t('usersAdmin.newUser')}</h2>
+            <p className="text-[11px] text-[#5F6C68]">{t('usersAdmin.modalSubtitle')}</p>
           </div>
           <button
             type="button"
@@ -81,7 +83,7 @@ export function NewUserModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-[#1A2421] mb-1">Usuario *</label>
+              <label className="block font-semibold text-[#1A2421] mb-1">{t('usersAdmin.usernameLabel')}</label>
               <input
                 required
                 type="text"
@@ -89,12 +91,12 @@ export function NewUserModal({
                 autoComplete="off"
                 value={username}
                 onChange={(e) => onUsernameChange(e.target.value)}
-                placeholder="ej. luis.munoz"
+                placeholder={t('usersAdmin.usernamePlaceholder')}
                 className="w-full px-3 py-2 rounded-lg border border-[#E2E6E4] font-mono focus:outline-none focus:border-[#0F4C3A]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-[#1A2421] mb-1">Rol</label>
+              <label className="block font-semibold text-[#1A2421] mb-1">{t('usersAdmin.roleLabel')}</label>
               <select
                 value={role}
                 onChange={(e) => onRoleChange(e.target.value as Role)}
@@ -108,7 +110,7 @@ export function NewUserModal({
           </div>
 
           <div>
-            <label className="block font-semibold text-[#1A2421] mb-1">Nombre completo *</label>
+            <label className="block font-semibold text-[#1A2421] mb-1">{t('usersAdmin.fullNameLabel')}</label>
             <input
               required
               type="text"
@@ -116,21 +118,21 @@ export function NewUserModal({
               autoComplete="off"
               value={displayName}
               onChange={(e) => onDisplayNameChange(e.target.value)}
-              placeholder="Ej. Luis Muñoz"
+              placeholder={t('usersAdmin.fullNamePlaceholder')}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6E4] focus:outline-none focus:border-[#0F4C3A]"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block font-semibold text-[#1A2421]">Áreas asignadas *</label>
+              <label className="block font-semibold text-[#1A2421]">{t('usersAdmin.assignedAreas')} *</label>
               {!isLeader && areas.length > 1 && (
                 <button
                   type="button"
                   onClick={onToggleAllAreas}
                   className="text-[11px] font-semibold text-[#0F4C3A] hover:underline"
                 >
-                  {selectedAreaCodes.length === areas.length ? 'Dejar solo una' : 'Seleccionar todas'}
+                  {selectedAreaCodes.length === areas.length ? t('usersAdmin.keepOne') : t('usersAdmin.selectAll')}
                 </button>
               )}
             </div>
@@ -160,13 +162,13 @@ export function NewUserModal({
 
           <div className="p-3.5 rounded-xl bg-[#F7F8F7] border border-[#E2E6E4] space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <label className="font-semibold text-[#1A2421]">Contraseña temporal inicial</label>
+              <label className="font-semibold text-[#1A2421]">{t('usersAdmin.tempPwdLabel')}</label>
               <button
                 type="button"
                 onClick={onRegeneratePassword}
                 className="text-[11px] font-semibold text-[#0F4C3A] hover:underline inline-flex items-center gap-1"
               >
-                <RefreshCw className="w-3 h-3" /> Generar otra
+                <RefreshCw className="w-3 h-3" /> {t('usersAdmin.regenerate')}
               </button>
             </div>
             <div className="flex items-center gap-2">
@@ -185,12 +187,10 @@ export function NewUserModal({
                 onClick={onCopyPassword}
                 className="px-3 py-1.5 rounded-lg bg-white border border-[#E2E6E4] hover:bg-gray-50 font-semibold text-[#1A2421] transition inline-flex items-center gap-1"
               >
-                <Copy className="w-3 h-3" /> Copiar
+                <Copy className="w-3 h-3" /> {t('usersAdmin.copy')}
               </button>
             </div>
-            <p className="text-[11px] text-[#5F6C68]">
-              El sistema exigirá cambiar esta clave en el primer inicio de sesión.
-            </p>
+            <p className="text-[11px] text-[#5F6C68]">{t('usersAdmin.tempPwdHint')}</p>
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-[#EEF1EF]">
@@ -199,14 +199,14 @@ export function NewUserModal({
               onClick={onClose}
               className="px-4 py-2 rounded-lg border border-[#E2E6E4] bg-white hover:bg-gray-50 font-medium text-[#1A2421]"
             >
-              Cancelar
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={isPending}
               className="px-4 py-2 rounded-lg bg-[#0F4C3A] hover:bg-[#0A3629] disabled:opacity-50 text-white font-semibold shadow-2xs"
             >
-              {isPending ? 'Creando...' : 'Crear usuario'}
+              {isPending ? t('usersAdmin.creating') : t('usersAdmin.createUser')}
             </button>
           </div>
         </form>
