@@ -1,6 +1,8 @@
 package com.fms.portal.announcements.application.service;
 
-import com.fms.portal.announcements.infrastructure.adapter.out.persistence.*;
+import com.fms.portal.announcements.domain.model.Announcement;
+import com.fms.portal.announcements.domain.model.AnnouncementComment;
+import com.fms.portal.announcements.domain.port.out.AnnouncementRepositoryPort;
 import com.fms.portal.identity.domain.model.Member;
 import com.fms.portal.identity.domain.model.Role;
 import com.fms.portal.identity.domain.port.out.MemberRepositoryPort;
@@ -35,17 +37,14 @@ public class AnnouncementService {
             Instant createdAt
     ) {}
 
-    private final SpringDataAnnouncementRepository repository;
-    private final SpringDataAnnouncementCommentRepository commentRepository;
+    private final AnnouncementRepositoryPort repository;
     private final MemberRepositoryPort memberRepository;
 
     public AnnouncementService(
-            SpringDataAnnouncementRepository repository,
-            SpringDataAnnouncementCommentRepository commentRepository,
+            AnnouncementRepositoryPort repository,
             MemberRepositoryPort memberRepository
     ) {
         this.repository = repository;
-        this.commentRepository = commentRepository;
         this.memberRepository = memberRepository;
     }
 
@@ -59,7 +58,7 @@ public class AnnouncementService {
             if (m.isActive()) activeCount++;
         }
         int totalActive = Math.max(activeCount, 1);
-        return repository.findAllByOrderByPinnedDescCreatedAtDesc().stream()
+        return repository.findAllOrdered().stream()
                 .map(a -> toView(a, byId, totalActive))
                 .toList();
     }
@@ -76,43 +75,26 @@ public class AnnouncementService {
             boolean pinned,
             boolean requireAck
     ) {
-        requireLeader(actor);
-        String normalizedScope = "AREA".equalsIgnoreCase(scope) ? "AREA" : "GLOBAL";
-        String targetArea = "AREA".equals(normalizedScope) ? actor.getAreaCode().value() : null;
-        Instant now = Instant.now();
-
-        AnnouncementJpaEntity saved = repository.save(new AnnouncementJpaEntity(
-                UUID.randomUUID(),
-                title.trim(),
-                body.trim(),
-                (priority == null || priority.isBlank()) ? "IMPORTANT" : priority.trim().toUpperCase(),
-                (category == null || category.isBlank()) ? "DEPLOYMENT_WINDOW" : category.trim().toUpperCase(),
-                normalizedScope,
-                targetArea,
-                referenceText == null ? null : referenceText.trim(),
-                pinned,
-                requireAck,
-                actor.getId(),
-                now,
-                now
-        ));
+        Announcement announcement = Announcement.create(
+                actor, title, body, priority, category, scope, referenceText, pinned, requireAck
+        );
+        Announcement saved = repository.save(announcement);
         repository.markRead(saved.getId(), actor.getId());
         return listAll().stream().filter(a -> a.id().equals(saved.getId())).findFirst().orElseThrow();
     }
 
     @Transactional
     public void togglePin(Member actor, UUID id) {
-        requireLeader(actor);
-        AnnouncementJpaEntity entity = repository.findById(id)
+        Announcement.requireLeader(actor);
+        Announcement announcement = repository.findById(id)
                 .orElseThrow(() -> DomainException.notFound("ANNOUNCEMENT_NOT_FOUND", "Anuncio no encontrado."));
-        entity.setPinned(!entity.isPinned());
-        entity.setUpdatedAt(Instant.now());
-        repository.save(entity);
+        announcement.togglePin(actor);
+        repository.save(announcement);
     }
 
     @Transactional
     public void delete(Member actor, UUID id) {
-        requireLeader(actor);
+        Announcement.requireLeader(actor);
         repository.deleteById(id);
     }
 
@@ -129,10 +111,7 @@ public class AnnouncementService {
         if (!repository.existsById(id)) {
             throw DomainException.notFound("ANNOUNCEMENT_NOT_FOUND", "Anuncio no encontrado.");
         }
-        int deleted = repository.deleteReaction(id, actor.getId(), reactionKey.trim().toLowerCase());
-        if (deleted == 0) {
-            repository.addReaction(id, actor.getId(), reactionKey.trim().toLowerCase());
-        }
+        repository.toggleReaction(id, actor.getId(), reactionKey);
     }
 
     @Transactional
@@ -140,39 +119,25 @@ public class AnnouncementService {
         if (!repository.existsById(id)) {
             throw DomainException.notFound("ANNOUNCEMENT_NOT_FOUND", "Anuncio no encontrado.");
         }
-        AnnouncementCommentJpaEntity saved = commentRepository.save(new AnnouncementCommentJpaEntity(
-                UUID.randomUUID(), id, actor.getId(), body.trim(), Instant.now()
-        ));
-        return new CommentView(saved.getId(), actor.getId(), actor.getDisplayName(), actor.getRole() == Role.LEADER, saved.getBody(), saved.getCreatedAt());
+        AnnouncementComment saved = repository.saveComment(AnnouncementComment.create(id, actor.getId(), body));
+        return new CommentView(
+                saved.id(), actor.getId(), actor.getDisplayName(),
+                actor.getRole() == Role.LEADER, saved.body(), saved.createdAt()
+        );
     }
 
-    private void requireLeader(Member actor) {
-        if (actor.getRole() != Role.LEADER) {
-            throw DomainException.forbidden("LEADER_ONLY", "Unicamente el rol LEADER puede publicar, fijar o eliminar anuncios.");
-        }
-    }
-
-    private AnnouncementView toView(AnnouncementJpaEntity a, Map<UUID, Member> byId, int totalActive) {
+    private AnnouncementView toView(Announcement a, Map<UUID, Member> byId, int totalActive) {
         Member author = byId.get(a.getAuthorId());
-        Map<String, List<UUID>> reactions = new LinkedHashMap<>();
-        reactions.put("understood", new ArrayList<>());
-        reactions.put("reviewing", new ArrayList<>());
-        reactions.put("ready", new ArrayList<>());
-        reactions.put("thanks", new ArrayList<>());
-        for (Object[] row : repository.findReactions(a.getId())) {
-            String key = String.valueOf(row[0]);
-            UUID memberId = (UUID) row[1];
-            reactions.computeIfAbsent(key, k -> new ArrayList<>()).add(memberId);
-        }
+        Map<String, List<UUID>> reactions = repository.findReactions(a.getId());
 
-        List<CommentView> comments = commentRepository.findByAnnouncementIdOrderByCreatedAtAsc(a.getId()).stream()
+        List<CommentView> comments = repository.findComments(a.getId()).stream()
                 .map(c -> {
-                    Member cm = byId.get(c.getAuthorId());
+                    Member cm = byId.get(c.authorId());
                     return new CommentView(
-                            c.getId(), c.getAuthorId(),
+                            c.id(), c.authorId(),
                             cm != null ? cm.getDisplayName() : "Miembro",
                             cm != null && cm.getRole() == Role.LEADER,
-                            c.getBody(), c.getCreatedAt()
+                            c.body(), c.createdAt()
                     );
                 })
                 .toList();
