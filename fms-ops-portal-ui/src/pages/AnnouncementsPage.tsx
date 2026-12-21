@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Lock, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../shared/api/client';
 import { useAuthStore } from '../app/store/authStore';
@@ -63,6 +64,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 export function AnnouncementsPage() {
   const { member } = useAuthStore();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const isLeader = member?.role === 'LEADER';
 
@@ -177,30 +179,30 @@ export function AnnouncementsPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-100/90">
-              TABLÓN OFICIAL · BOGOTÁ FMS
+              {t('announcements.bannerEyebrow')}
             </span>
             <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/20">
-              Rol activo: {member?.displayName} · {member?.role}
+              {t('announcements.activeRole')} {member?.displayName} · {member?.role}
             </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Comunicados oficiales del equipo</h1>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t('announcements.title')}</h1>
           <p className="text-xs sm:text-[13px] text-emerald-50/90 max-w-2xl">
-            Canal centralizado para ventanas de despliegue, cambios de flujo operativo y avisos prioritarios.
+            {t('announcements.subtitle')}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <div className="bg-white/10 border border-white/15 rounded-xl px-3.5 py-2 text-center">
-              <span className="block text-[10px] text-emerald-100/80 uppercase">Activos</span>
+              <span className="block text-[10px] text-emerald-100/80 uppercase">{t('announcements.kpiActive')}</span>
               <span className="text-base font-bold">{announcements.length}</span>
             </div>
             <div className="bg-white/10 border border-white/15 rounded-xl px-3.5 py-2 text-center">
-              <span className="block text-[10px] text-emerald-100/80 uppercase">Fijados</span>
+              <span className="block text-[10px] text-emerald-100/80 uppercase">{t('announcements.kpiPinned')}</span>
               <span className="text-base font-bold">{pinnedCount}</span>
             </div>
             <div className="bg-white/10 border border-white/15 rounded-xl px-3.5 py-2 text-center">
-              <span className="block text-[10px] text-emerald-100/80 uppercase">Sin confirmar</span>
+              <span className="block text-[10px] text-emerald-100/80 uppercase">{t('announcements.kpiUnread')}</span>
               <span className="text-base font-bold text-amber-200">{pendingReadCount}</span>
             </div>
           </div>
@@ -210,12 +212,12 @@ export function AnnouncementsPage() {
               onClick={() => setShowModal(true)}
               className="px-4 py-2.5 rounded-xl bg-white hover:bg-[#EAF3F0] text-[#0F4C3A] font-bold transition shadow-sm inline-flex items-center gap-1.5"
             >
-              <Plus className="w-4 h-4" /> Nuevo anuncio
+              <Plus className="w-4 h-4" /> {t('announcements.newAnnouncement')}
             </button>
           ) : (
             <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-emerald-50 inline-flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5" />
-              <span>Solo el rol LEADER puede publicar anuncios</span>
+              <span>{t('announcements.leaderOnly')}</span>
             </div>
           )}
         </div>
@@ -227,12 +229,12 @@ export function AnnouncementsPage() {
       <section className="bg-white border border-[#E2E6E4] rounded-xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            ['ALL', 'Todos', announcements.length],
-            ['PINNED', 'Fijados', pinnedCount],
-            ['CRITICAL', 'Urgente / Crítico', announcements.filter((a) => a.priority === 'CRITICAL' || a.category === 'CRITICAL').length],
-            ['DEPLOYMENT_WINDOW', 'Ventana de despliegue', announcements.filter((a) => a.category === 'DEPLOYMENT_WINDOW').length],
-            ['PROCESS_CHANGE', 'Cambio de proceso', announcements.filter((a) => a.category === 'PROCESS_CHANGE').length],
-            ['REMINDER', 'Recordatorio', announcements.filter((a) => a.category === 'REMINDER').length],
+            ['ALL', t('announcements.filterAll'), announcements.length],
+            ['PINNED', t('announcements.filterPinned'), pinnedCount],
+            ['CRITICAL', t('announcements.filterCritical'), announcements.filter((a) => a.priority === 'CRITICAL' || a.category === 'CRITICAL').length],
+            ['DEPLOYMENT_WINDOW', t('announcements.filterDeployment'), announcements.filter((a) => a.category === 'DEPLOYMENT_WINDOW').length],
+            ['PROCESS_CHANGE', t('announcements.filterProcess'), announcements.filter((a) => a.category === 'PROCESS_CHANGE').length],
+            ['REMINDER', t('announcements.filterReminder'), announcements.filter((a) => a.category === 'REMINDER').length],
           ].map(([key, label, count]) => (
             <button
               key={String(key)}
@@ -254,8 +256,8 @@ export function AnnouncementsPage() {
             onChange={(e) => setAreaFilter(e.target.value)}
             className="px-3 py-1.5 rounded-lg border border-[#E2E6E4] bg-white text-[#1A2421] font-medium"
           >
-            <option value="ALL">Todas las audiencias</option>
-            <option value="GLOBAL">Todo el equipo</option>
+            <option value="ALL">{t('announcements.allAudiences')}</option>
+            <option value="GLOBAL">{t('announcements.wholeTeam')}</option>
             <option value="FTS">FTS</option>
             <option value="PSDS">PSDS</option>
             <option value="REPORT">REPORT</option>

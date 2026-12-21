@@ -395,6 +395,26 @@
     "showingSummary": "Showing {{shown}} of {{total}} documents",
     "onlyEssential": "Only marked as \"Essential for newcomers\""
   },
+  "announcements": {
+    "bannerEyebrow": "OFFICIAL BOARD · BOGOTÁ FMS",
+    "activeRole": "Active role:",
+    "title": "Official Team Announcements",
+    "subtitle": "Centralized channel for deployment windows, workflow changes, and priority notices.",
+    "kpiActive": "Active",
+    "kpiPinned": "Pinned",
+    "kpiUnread": "Unconfirmed",
+    "newAnnouncement": "New announcement",
+    "leaderOnly": "Only the LEADER role can publish announcements",
+    "filterAll": "All",
+    "filterPinned": "Pinned",
+    "filterCritical": "Urgent / Critical",
+    "filterDeployment": "Deployment window",
+    "filterProcess": "Process change",
+    "filterReminder": "Reminder",
+    "allAudiences": "All audiences",
+    "wholeTeam": "Whole team",
+    "searchPlaceholder": "Search announcement or reference..."
+  },
   "errors": {
     "INVALID_CREDENTIALS": "Invalid username or password.",
     "ACCOUNT_DISABLED": "Your account is disabled. Contact an administrator.",
