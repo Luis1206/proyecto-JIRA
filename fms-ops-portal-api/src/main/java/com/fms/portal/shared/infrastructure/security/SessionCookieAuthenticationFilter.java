@@ -9,6 +9,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -74,6 +75,7 @@ public class SessionCookieAuthenticationFilter extends OncePerRequestFilter {
                 var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + member.getRole().name()));
                 var authentication = new UsernamePasswordAuthenticationToken(member, rawToken, authorities);
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+                MDC.put("user", member.getUsername());
             }
         }
 

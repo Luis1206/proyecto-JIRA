@@ -29,3 +29,9 @@ fms:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{traceId:-sys}] [%X{user:-anon}] %logger{36} - %msg%n"
+  level:
+    com.fms.portal: INFO

@@ -184,6 +184,7 @@ export function MyWorkspacePage() {
     },
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ['my-workspace'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-radar'] });
       queryClient.invalidateQueries({ queryKey: ['ticket-detail', vars.assignmentId] });
       showToast(t('workspace.toastStateUpdated', { state: getStateLabel(vars.targetState) }));
     },

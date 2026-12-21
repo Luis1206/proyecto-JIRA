@@ -47,8 +47,8 @@ export function AppLayout() {
   });
 
   const { data: overview } = useQuery({
-    queryKey: ['dashboard-overview'],
-    queryFn: async () => (await apiClient.get<OverviewPayload>('/dashboard/overview')).data,
+    queryKey: ['dashboard-radar'],
+    queryFn: async () => (await apiClient.get<OverviewPayload>('/dashboard/radar')).data,
     enabled: isAuthenticated,
     staleTime: 30_000,
   });
