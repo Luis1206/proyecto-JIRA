@@ -9,6 +9,8 @@ import com.fms.portal.identity.domain.port.out.PasswordHasherPort;
 import com.fms.portal.identity.domain.port.out.SessionRepositoryPort;
 import com.fms.portal.shared.domain.AreaCode;
 import com.fms.portal.shared.domain.DomainException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +19,8 @@ import java.util.UUID;
 
 @Service
 public class MemberManagementService implements MemberManagementUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(MemberManagementService.class);
 
     private final MemberRepositoryPort memberRepository;
     private final AreaRepositoryPort areaRepository;
@@ -82,7 +86,10 @@ public class MemberManagementService implements MemberManagementUseCase {
                 requestedAreas,
                 true
         );
-        return memberRepository.save(member);
+        Member saved = memberRepository.save(member);
+        log.info("Member '{}' created by '{}' (role={}, areas={})",
+                saved.getUsername(), actor.getUsername(), saved.getRole(), saved.getAreaCodes());
+        return saved;
     }
 
     @Override
@@ -112,6 +119,10 @@ public class MemberManagementService implements MemberManagementUseCase {
 
         if (Boolean.FALSE.equals(command.active())) {
             sessionRepository.deleteAllByMemberId(saved.getId());
+            log.info("Member '{}' deactivated by '{}' and active sessions revoked", saved.getUsername(), actor.getUsername());
+        } else {
+            log.info("Member '{}' updated by '{}' (role={}, areas={}, active={})",
+                    saved.getUsername(), actor.getUsername(), saved.getRole(), saved.getAreaCodes(), saved.isActive());
         }
         return saved;
     }
@@ -140,6 +151,7 @@ public class MemberManagementService implements MemberManagementUseCase {
         );
         memberRepository.save(updated);
         sessionRepository.deleteAllByMemberId(target.getId());
+        log.info("Temporary password reset for '{}' by '{}' and sessions revoked", target.getUsername(), actor.getUsername());
     }
 
     private void requireCanManageArea(Member actor, AreaCode targetArea, Role targetRole) {

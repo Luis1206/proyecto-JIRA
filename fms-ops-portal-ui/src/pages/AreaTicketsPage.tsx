@@ -86,6 +86,8 @@ export function AreaTicketsPage() {
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['area-tickets', areaCode] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard-radar'] });
+    queryClient.invalidateQueries({ queryKey: ['my-workspace'] });
     if (selectedId) queryClient.invalidateQueries({ queryKey: ['ticket-detail', selectedId] });
   };
 

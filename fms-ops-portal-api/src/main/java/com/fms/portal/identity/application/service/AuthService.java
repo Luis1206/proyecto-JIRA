@@ -9,6 +9,8 @@ import com.fms.portal.identity.domain.port.out.PasswordHasherPort;
 import com.fms.portal.identity.domain.port.out.SessionRepositoryPort;
 import com.fms.portal.shared.domain.AreaCode;
 import com.fms.portal.shared.domain.DomainException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,7 @@ import java.util.Optional;
 @Service
 public class AuthService implements AuthUseCase {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private static final String DUMMY_HASH = "$2a$10$7EqJtq98hPqEX7fNZaFWoOHi6cR7bM/2x5z8n9fW9y1k6x5z8n9fW";
 
     private final MemberRepositoryPort memberRepository;
@@ -47,16 +50,19 @@ public class AuthService implements AuthUseCase {
 
         if (found.isEmpty()) {
             passwordHasher.matches(rawPassword == null ? "" : rawPassword, DUMMY_HASH);
+            log.warn("Login failed for unknown username '{}'", normalized);
             throw DomainException.unauthorized("INVALID_CREDENTIALS", "Usuario o contrasena incorrectos.");
         }
 
         Member member = found.get();
         boolean valid = rawPassword != null && passwordHasher.matches(rawPassword, member.getPasswordHash());
         if (!valid || !member.isActive()) {
+            log.warn("Login rejected for user '{}' (active={})", member.getUsername(), member.isActive());
             throw DomainException.unauthorized("INVALID_CREDENTIALS", "Usuario o contrasena incorrectos.");
         }
 
         String rawToken = issueSession(member);
+        log.info("Login succeeded for user '{}' (role={}, area={})", member.getUsername(), member.getRole(), member.getAreaCode().value());
         return new LoginResult(member, rawToken);
     }
 
