@@ -395,6 +395,26 @@
     "showingSummary": "전체 {{total}}건 중 {{shown}}건 표시",
     "onlyEssential": "\"신규 필수\" 표시 항목만 보기"
   },
+  "announcements": {
+    "bannerEyebrow": "공식 게시판 · BOGOTÁ FMS",
+    "activeRole": "활성 역할:",
+    "title": "팀 공식 공지사항",
+    "subtitle": "배포 일정, 운영 프로세스 변경 및 주요 우선 공지를 한곳에서 확인합니다.",
+    "kpiActive": "활성",
+    "kpiPinned": "고정됨",
+    "kpiUnread": "미확인",
+    "newAnnouncement": "새 공지 작성",
+    "leaderOnly": "LEADER 역할만 공지를 게시할 수 있습니다",
+    "filterAll": "전체",
+    "filterPinned": "고정됨",
+    "filterCritical": "긴급 / 중요",
+    "filterDeployment": "배포 일정",
+    "filterProcess": "프로세스 변경",
+    "filterReminder": "리마인더",
+    "allAudiences": "전체 대상",
+    "wholeTeam": "전체 팀",
+    "searchPlaceholder": "공지 또는 참조 검색..."
+  },
   "errors": {
     "INVALID_CREDENTIALS": "아이디 또는 비밀번호가 올바르지 않습니다.",
     "ACCOUNT_DISABLED": "비활성화된 계정입니다. 관리자에게 문의하세요.",

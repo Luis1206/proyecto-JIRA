@@ -395,6 +395,26 @@
     "showingSummary": "Mostrando {{shown}} de {{total}} documentos",
     "onlyEssential": "Solo marcados como \"Esencial para nuevos\""
   },
+  "announcements": {
+    "bannerEyebrow": "TABLÓN OFICIAL · BOGOTÁ FMS",
+    "activeRole": "Rol activo:",
+    "title": "Comunicados oficiales del equipo",
+    "subtitle": "Canal centralizado para ventanas de despliegue, cambios de flujo operativo y avisos prioritarios.",
+    "kpiActive": "Activos",
+    "kpiPinned": "Fijados",
+    "kpiUnread": "Sin confirmar",
+    "newAnnouncement": "Nuevo anuncio",
+    "leaderOnly": "Solo el rol LEADER puede publicar anuncios",
+    "filterAll": "Todos",
+    "filterPinned": "Fijados",
+    "filterCritical": "Urgente / Crítico",
+    "filterDeployment": "Ventana de despliegue",
+    "filterProcess": "Cambio de proceso",
+    "filterReminder": "Recordatorio",
+    "allAudiences": "Todas las audiencias",
+    "wholeTeam": "Todo el equipo",
+    "searchPlaceholder": "Buscar comunicado o referencia..."
+  },
   "errors": {
     "INVALID_CREDENTIALS": "Usuario o contraseña incorrectos.",
     "ACCOUNT_DISABLED": "Tu cuenta está desactivada. Contacta al administrador.",
